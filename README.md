@@ -21,3 +21,5 @@ Telegram Mini App uchun ochiq HTTPS manzili shart. Bot kompyuter yoqilgan va int
 `.github/workflows/pages.yml` GitHub Actions orqali `web/` papkasini Pages’ga nashr qiladi. Loyihani GitHub repoga push qiling, so‘ng repoda **Settings → Pages → Build and deployment → Source → GitHub Actions** ni tanlang. Keyingi pushlar saytni yangilaydi. Odatdagi loyiha manzili `https://GITHUB_USERNAME.github.io/REPOSITORY_NAME/` ko‘rinishida bo‘ladi.
 
 Bu workflow faqat mini-ilovani nashr qiladi. Bot jarayoni uzluksiz ishlashi uchun alohida worker server kerak; GitHub Pages botni ishga tushirmaydi. Bot tokenini faqat bot worker xizmatining maxfiy environment variable’iga kiriting, GitHub kodiga yoki Pages’ga emas.
+
+O‘yin namunasi endi uch yo‘lakli yugurish mexanikasiga ega: mavzu darvozasini tutish, ma’lumotni o‘rganish, topshiriqlardan ball olish va shahar maketini ochish. Klan reytingi demo rejimida brauzerda saqlanadi.
