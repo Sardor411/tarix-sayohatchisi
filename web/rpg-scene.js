@@ -66,9 +66,9 @@ const guardianNames=[
 let defeatCity=-1,defeatFrame=-1000;
 function paintGuardian(px){
  if(px < -40 || px > W+40)return;
- let cleared=current<save.done,age=frame-defeatFrame;
+ let cleared=combatState().defeated>=3,age=frame-defeatFrame;
  if(cleared&&(defeatCity!==current||age>75))return;
- let steps=guardianSteps(),phase=frame*.055,bob=Math.round(Math.sin(phase)*2);
+ let steps=combatState().defeated,phase=frame*.055,bob=Math.round(Math.sin(phase)*2);
  let colors=[["#59466d","#9477ad","#d3aaf1"],["#785539","#b88b51","#ffe09a"],["#345671","#548cab","#9feaf0"],["#4d5960","#809597","#cfefdb"]][current%4];
  ctx.save();ctx.translate(Math.round(px),0);
  rect("#30323880",-16,G-5,32,4);
@@ -86,15 +86,13 @@ function paintGuardian(px){
  rect("#b3fbff",-6,G-38,3,2);rect("#b3fbff",3,G-38,3,2);
  rect(colors[0],-5,G-27,10,10);rect(colors[2],-3,G-25,6,6);rect("#f4e9bb",-1,G-24,2,2);
  ctx.restore();
- rect("#202738",px-17,G-58,34,5);
- for(let i=0;i<3;i++)rect(i<3-steps?colors[2]:"#455363",px-15+i*10,G-57,8,3);
- ctx.fillStyle="#fff0c9";ctx.font="bold 7px monospace";ctx.textAlign="center";ctx.fillText("QO‘RIQCHI",px,G-62);ctx.textAlign="start";
+
 }
 
 const wispPositions=[330,415];
 let hitCity=-1,hitIndex=-1,hitFrame=-1000;
 function paintWisps(){
- let steps=guardianSteps();
+ let steps=combatState().defeated;
  wispPositions.forEach((wx,i)=>{
   let px=wx-cam;if(px < -15 || px > W+15)return;
   let gone=steps>i,age=frame-hitFrame;
@@ -112,4 +110,4 @@ function paintWisps(){
   rect("#7964a0",px-4,yy+4,3,3);rect("#7964a0",px+2,yy+3,2,3);
  });
 }
-function nearWisp(pos){return wispPositions.some((wx,i)=>guardianSteps()<=i&&Math.abs(pos-wx)<22)}
+function nearWisp(pos){return wispPositions.some((wx,i)=>combatState().defeated<=i&&Math.abs(pos-wx)<22)}

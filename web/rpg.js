@@ -24,7 +24,15 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 let current=Math.min(save.done,topics.length-1),x=65,y=0,vy=0,face=1,cam=0,keys={},modalOpen=false,frame=0,standing=true;
 const canvas=$("world"),ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;
 const W=480,H=240,G=185,station=300,worldWidth=900;
-function refresh(){let t=topics[current];$("score").textContent=save.score;$("chapter").textContent=t[0]+"-SINF · MAVZU "+(current+1);$("mission").textContent=t[1];$("level").textContent="Daraja "+(1+Math.floor(save.score/60));let ready=current<save.done&&current<topics.length-1;$("warpBtn").disabled=!ready;$("taskHint").textContent=ready?"Darvoza ochildi. Keyingi manzil · "+topics[current+1][2]:"Qo‘riqchi: "+guardianNames[current]+" · "+guardianSteps()+"/3 raqib yengildi · belgiga boring"}
+function refresh(){
+ let t=topics[current],s=combatState(),ready=current<save.done&&current<topics.length-1;
+ $("score").textContent=save.score;$("chapter").textContent=t[0]+"-SINF · MAVZU "+(current+1);
+ $("mission").textContent=t[1];$("level").textContent="Daraja "+(1+Math.floor(save.score/60));$("warpBtn").disabled=!ready;
+ $("taskHint").textContent=ready?"Darvoza ochildi. Keyingi manzil · "+topics[current+1][2]:
+ current<save.done?"Shahar yakunlangan.":
+ s.studied<s.defeated?"Mavzu ochildi. E ni bosib o‘qing va topshiriqni bajaring.":
+ "Faol raqib: "+(s.defeated+1)+"/3 · yaqinlashing va ✦ ni bosing.";
+}
 function rect(c,a,b,w,h){ctx.fillStyle=c;ctx.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h))}
 function seed(n){let a=Math.sin(n*127.1+311.7)*43758.5453;return a-Math.floor(a)}
 function mountain(base,col,step,offset){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(0,base);for(let i=-1;i<Math.ceil(W/step)+2;i++){let n=i+Math.floor(cam*offset/step);let xx=i*step-(cam*offset%step);ctx.lineTo(xx,base-18-seed(n+30)*44)}ctx.lineTo(W,base);ctx.fill()}
@@ -44,23 +52,38 @@ function draw(){
   let oldY=y;vy-=.34;y=Math.max(0,y+vy);standing=false;for(let p of ledges){if(vy<=0&&oldY>=p.h&&y<=p.h&&x>=p.x-4&&x<=p.x+p.w+4){y=p.h;vy=0;standing=true;break}}if(y===0){vy=0;standing=true}
  }
  cam=Math.max(0,Math.min(worldWidth-W,x-W*.38));
+ if(!modalOpen&&!warping)combatTick();
  ctx.imageSmoothingEnabled=false;paintScene();paintLedges();
  paintQuest(station-cam);paintWisps();paintGuardian(guardianX-cam);paintPortal(portalX-cam,current<save.done&&current<topics.length-1);
- paintExplorer(x-cam,G-4-y,face,!!(keys.left||keys.right||autoWalk));
+ paintExplorer(x-cam,G-4-y,face,!!(keys.left||keys.right||autoWalk));paintFightEffects();
  requestAnimationFrame(draw)
 }
 function jump(){if(!modalOpen&&!warping&&standing){vy=5.5;standing=false}}
 function setKey(k,on){if(k==="jump"){if(on)jump();return}keys[k]=on}
 document.querySelectorAll("[data-key]").forEach(b=>{let k=b.dataset.key;b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);setKey(k,true)});for(let ev of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,()=>setKey(k,false))});
-document.addEventListener("keydown",e=>{if(modalOpen||/INPUT|TEXTAREA/.test(e.target.tagName))return;let k={ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right",ArrowUp:"jump",w:"jump"," ":"jump"}[e.key];if(k){e.preventDefault();if(!e.repeat||k!=="jump")setKey(k,true)}if(e.key.toLowerCase()==="e")interact()});
+document.addEventListener("keydown",e=>{if(modalOpen||/INPUT|TEXTAREA/.test(e.target.tagName))return;let k={ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right",ArrowUp:"jump",w:"jump"," ":"jump"}[e.key];if(k){e.preventDefault();if(!e.repeat||k!=="jump")setKey(k,true)}if(e.key.toLowerCase()==="e")interact();if(e.key.toLowerCase()==="f"&&!e.repeat)attack()});
 document.addEventListener("keyup",e=>{let k={ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"}[e.key];if(k)setKey(k,false)});window.addEventListener("blur",()=>keys={});
 function openModal(html){keys={};modalOpen=true;$("modalBody").innerHTML=html;$("modal").showModal()}
 function closeModal(){modalOpen=false;keys={};if($("modal").open)$("modal").close()}
 $("modal").addEventListener("close",()=>{modalOpen=false;keys={}});
-function interact(){if(modalOpen||warping)return;if((Math.abs(x-guardianX)<38||nearWisp(x))&&current>=save.done){lesson();return}if(Math.abs(x-portalX)<48){requestWarp();return}if(Math.abs(x-station)>48){walkTarget=station;autoWalk=true;return}lesson()}
+function interact(){
+ if(modalOpen||warping)return;
+ let s=combatState();
+ if(s.studied<s.defeated){lesson();return}
+ if(Math.abs(x-portalX)<48&&current<save.done){requestWarp();return}
+ if(current<save.done){lesson();return}
+ fightHint("Avval faol raqibni ✦ tugmasi yoki F bilan yenging.");
+}
 $("interact").addEventListener("click",interact);
 function lesson(){autoWalk=false;lessonPage(0)}
-function lessonPage(page){let t=topics[current];let html='<small>'+t[0]+'-SINF · MAVZU '+(current+1)+'</small><h2>'+t[1]+'</h2><canvas id="lessonArt" width="240" height="72"></canvas><p>'+esc(page===0?t[3]:t[8])+'</p><div class="actions"><button class="gold" id="lessonNext">'+(page===0?'Davom etish':'Topshiriqlarga o‘tish')+'</button><button id="cancel">Yopish</button></div>';if(modalOpen)$("modalBody").innerHTML=html;else openModal(html);art($("lessonArt"),current);$("lessonNext").onclick=()=>page===0?lessonPage(1):question(current<save.done?0:guardianSteps());$("cancel").onclick=closeModal}
+function lessonPage(page){
+ let t=topics[current],s=combatState(),stage=Math.min(2,s.studied);
+ let text=stage===0?(page===0?t[3]:t[8]):stage===1?(page===0?t[8]:t[4]+" — "+t[5]):(page===0?t[3]:t[2]+" · "+t[8]);
+ let html='<small>'+t[0]+'-SINF · MAVZU '+(current+1)+' · '+(current<save.done?'TAKRORLASH':'RAQIB YENGILDI')+'</small><h2>'+t[1]+'</h2><canvas id="lessonArt" width="240" height="72"></canvas><p>'+esc(text)+'</p><div class="actions"><button class="gold" id="lessonNext">'+(page===0?'Davom etish':current<save.done?'Yopish':'Topshiriqqa o‘tish')+'</button><button id="cancel">Yopish</button></div>';
+ if(modalOpen)$("modalBody").innerHTML=html;else openModal(html);
+ art($("lessonArt"),current);$("lessonNext").onclick=()=>page===0?lessonPage(1):current<save.done?closeModal():question(stage);
+ $("cancel").onclick=closeModal;
+}
 function question(i){let t=topics[current];if(i===3){finish();return}
 
 let prompt,answers,correct;
@@ -68,9 +91,9 @@ if(i===0){prompt=t[4];answers=[t[6],t[7],t[5]];correct=2}
 else if(i===1){let truth=current%2===0;prompt="Rost yoki yolg‘on? «"+t[4]+"» — "+(truth?t[5]:t[6])+".";answers=["Rost","Yolg‘on"];correct=truth?0:1}
 else{prompt="«"+t[1]+"» mavzusiga mos manzilni toping.";answers=[topics[(current+1)%topics.length][2],t[2],topics[(current+2)%topics.length][2]];correct=1}
 $( "modalBody").innerHTML='<small>TOPSHIRIQ '+(i+1)+' / 3 · '+esc(i<2?'Ruh '+(i+1):guardianNames[current])+'</small><h2>'+prompt+'</h2><div class="answers">'+answers.map((a,j)=>'<button data-answer="'+j+'">'+esc(a)+'</button>').join("")+'</div><p class="feedback" id="feedback"></p><button id="cancel">Yopish</button>';
-$("cancel").onclick=closeModal;document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{if(+b.dataset.answer===correct){recordGuardianHit(i);question(i+1)}else $("feedback").textContent="Javobni qayta tekshiring. To‘g‘ri javob raqibni yengadi."})}
+$("cancel").onclick=closeModal;document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{if(+b.dataset.answer===correct){completeStudy(i)}else $("feedback").textContent="Javobni qayta tekshiring va yana urinib ko‘ring."})}
 function finish(){
- let fresh=current===save.done;if(fresh){defeatCity=current;defeatFrame=frame;save.done++;save.score+=30;persist()}
+ let fresh=current===save.done;if(fresh){save.done++;save.score+=30;persist()}
  let hasNext=current<topics.length-1;
  $("modalBody").innerHTML='<small>QO‘RIQCHI YENGILDI</small><h2>🏛 '+topics[current][2]+' ochildi!</h2><p>'+(fresh?'+30 ball. Shahar kolleksiyangizga qo‘shildi.':'Mavzu takrorlandi.')+'</p><div class="actions"><button id="next" class="gold">'+(hasNext?'Teleportga borish':'Yakunlash')+'</button><button id="cancel">Yopish</button></div>';
  $("cancel").onclick=closeModal;$("next").onclick=()=>{closeModal();if(hasNext)requestWarp();else panel("cities")};
@@ -79,7 +102,7 @@ function requestWarp(){if(modalOpen||warping||current>=save.done||current>=topic
 function travelTo(idx){
  if(warping||idx<0||idx>=topics.length||idx>save.done)return;
  warping=true;autoWalk=false;keys={};$("warp").classList.add("on");
- setTimeout(()=>{current=idx;x=65;y=vy=0;standing=true;face=1;refresh();panel("map");setTimeout(()=>{$("warp").classList.remove("on");warping=false},350)},400)
+ setTimeout(()=>{current=idx;fightCity=-1;x=65;y=vy=0;standing=true;face=1;refresh();panel("map");setTimeout(()=>{$("warp").classList.remove("on");warping=false},350)},400)
 }
 
 let photoImg=null,autoWalk=false,walkTarget=station,warping=false;
@@ -116,15 +139,11 @@ rect("#695342",xx,G-22,2,21);rect("#a6583f",xx+2,G-22,9,6);rect("#e4b46b",xx+2,G
 canvas.addEventListener("pointerup",e=>{
  if(modalOpen||warping)return;
  let r=canvas.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width+cam,py=(e.clientY-r.top)*H/r.height;
- if(py>G-58&&(Math.abs(px-guardianX)<25||nearWisp(px))&&current>=save.done){walkTarget=station;autoWalk=true}
- else if(py>G-65&&Math.abs(px-portalX)<26){if(current<save.done&&current<topics.length-1)requestWarp();else $("taskHint").textContent="Teleportni ochish uchun mavzuni yakunlang."}
- else if(py>G-55&&Math.abs(px-station)<34){walkTarget=station;autoWalk=true}
+ if(py>G-60&&foePositions.some(p=>Math.abs(px-p)<22)&&current>=save.done){attack();return}
+ if(py>G-65&&Math.abs(px-portalX)<26){if(current<save.done&&current<topics.length-1)requestWarp();else fightHint("Teleport uchun barcha raqiblarni yengib, topshiriqlarni bajaring.");return}
+ if(py>G-55&&Math.abs(px-station)<34)interact();
 });
 if(window.Telegram?.WebApp){window.Telegram.WebApp.ready();window.Telegram.WebApp.expand()}
 
-function guardianSteps(){if(current<save.done)return 3;return Math.max(0,Math.min(3,Number(save.guardianProgress?.[current])||0))}
-function recordGuardianHit(i){
- if(current!==save.done)return;
- hitCity=current;hitIndex=i;hitFrame=frame;save.guardianProgress=save.guardianProgress||{};
- save.guardianProgress[current]=Math.max(guardianSteps(),Math.min(3,i+1));persist();
-}
+function guardianSteps(){return combatState().studied}
+$("attack").onclick=attack;

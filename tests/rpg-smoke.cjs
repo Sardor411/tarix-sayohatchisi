@@ -1,25 +1,30 @@
 const fs=require("fs"),vm=require("vm"),assert=require("assert");
 const c=new Proxy({}, {get:(o,k)=>o[k]||(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
 const els=new Map(),timers=[];
-class E{constructor(id){this.id=id;this.dataset={};this.classList={toggle(){},add(){},remove(){}};this.open=false;this.width=480;this.height=240;this.listeners={}}set innerHTML(s){this.html=s;for(let m of s.matchAll(/id="([^"]+)"/g))if(!els.has(m[1]))els.set(m[1],new E(m[1]))}get innerHTML(){return this.html||""}getContext(){return c}querySelectorAll(){return []}addEventListener(k,f){this.listeners[k]=f}showModal(){this.open=true}close(){this.open=false;this.listeners.close?.()}scrollIntoView(){}}
-for(let id of ["world","score","chapter","mission","level","modal","modalBody","panel","interact","warp","warpBtn","taskHint"])els.set(id,new E(id));
+class E{constructor(id){this.id=id;this.dataset={};this.style={};this.classList={toggle(){},add(){},remove(){}};this.open=false;this.width=480;this.height=240;this.listeners={}}set innerHTML(s){this.html=s;for(let m of s.matchAll(/id="([^"]+)"/g))if(!els.has(m[1]))els.set(m[1],new E(m[1]))}get innerHTML(){return this.html||""}getContext(){return c}querySelectorAll(){return []}addEventListener(k,f){this.listeners[k]=f}showModal(){this.open=true}close(){this.open=false;this.listeners.close?.()}scrollIntoView(){}}
+for(let id of ["world","score","chapter","mission","level","modal","modalBody","panel","interact","attack","warp","warpBtn","taskHint","energyFill"])els.set(id,new E(id));
 let doc={getElementById(id){if(!els.has(id))els.set(id,new E(id));return els.get(id)},querySelectorAll(){return []},querySelector(){return new E()},addEventListener(){}};
 let next;let box={document:doc,window:{addEventListener(){}},localStorage:{getItem(){return null},setItem(){}},requestAnimationFrame(fn){next=fn},setTimeout(fn){timers.push(fn)},Image:class{constructor(){this.complete=false}},console,URL,Math};
 vm.createContext(box);
-for(let f of ["web/rpg-scene.js","web/rpg.js"])vm.runInContext(fs.readFileSync(f,"utf8"),box);
-next();vm.runInContext("requestWarp()",box);
-assert.equal(vm.runInContext("autoWalk",box),false);
-vm.runInContext("lesson();lessonPage(1);question(0);recordGuardianHit(0)",box);
-assert.equal(vm.runInContext("guardianSteps()",box),1);
-assert.equal(vm.runInContext("save.done",box),0);
-vm.runInContext("recordGuardianHit(1);recordGuardianHit(2);finish()",box);
-assert.equal(vm.runInContext("save.done",box),1);
-vm.runInContext("closeModal();requestWarp()",box);
-for(let i=0;i<400;i++)next();
-assert.equal(vm.runInContext("warping",box),true);
+for(let f of ["web/rpg-scene.js","web/rpg-combat.js","web/rpg.js"])vm.runInContext(fs.readFileSync(f,"utf8"),box);
+const run=s=>vm.runInContext(s,box);
+next();run("requestWarp();attack()");assert.equal(run("playerShot"),null);
+assert.equal(run("combatState().defeated"),0);
+for(let i=0;i<3;i++){
+ run("x=foePositions[combatState().defeated]-30;attack()");
+ for(let j=0;j<24;j++)next();
+ for(let hit=1;hit<(i===2?3:2);hit++){run("attack()");for(let j=0;j<24;j++)next()}
+ assert.equal(run("combatState().defeated"),i+1);
+ assert.equal(run("modalOpen"),true);
+ assert.equal(run("combatState().studied"),i);
+ run("completeStudy("+i+")");
+ assert.equal(run("save.done"),i===2?1:0);
+ run("closeModal()");
+}
+run("requestWarp()");for(let i=0;i<400;i++)next();
+assert.equal(run("warping"),true);
 while(timers.length)timers.shift()();
-assert.equal(vm.runInContext("current",box),1);
-assert.equal(vm.runInContext("warping",box),false);
-vm.runInContext("requestWarp()",box);
-assert.equal(vm.runInContext("autoWalk",box),false);
-console.log("Progression and teleport checks passed");
+assert.equal(run("current"),1);
+assert.equal(run("combatState().defeated"),0);
+run("requestWarp()");assert.equal(run("autoWalk"),false);
+console.log("Combat, study gates and teleport checks passed");
