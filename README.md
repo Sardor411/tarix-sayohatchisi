@@ -7,6 +7,7 @@ Telegram Mini App uchun original yonlama piksel RPG prototipi.
 - Klaviaturada A/D yoki strelkalar bilan yuring, Space bilan sakrang.
 - Tarixchi, arxivchi va muzeyshunos bilan E tugmasi orqali suhbatlashing. Telefonda NPC ustiga yoki «Keyingi NPC» tugmasiga bosing.
 - Uchala NPC mavzuni tushuntiradi. Ko‘rgazmali sxemalarni ko‘rib chiqqach topshiriqlar ochiladi. Uch topshiriq tugagach daraja oshadi va 30 ball beriladi.
+- NPC izohlari o‘zbekcha audio bilan o‘qiladi. Suhbat oynasida pauza, qayta eshitish va ovozni o‘chirish tugmalari bor. Brauzer avtomatik ijroni cheklasa, «Eshitish» tugmasini bosing.
 - Missiya yakunida shahar ochiladi, uning binosi maketi kolleksiyaga qo‘shiladi. Keyingi shaharga teleport orqali o‘ting.
 - Tarixiy binolar uslubiy tasvirlangan. Joy nomi mos kelmagan mavzular uchun virtual ko‘rgazma zali yaratiladi.
 - 5–11-sinflar uchun 12 ta alohida yo‘nalish va taqvim reja bo‘yicha 392 ta mavzu bloki mavjud. Sinf va fan menyusidan yo‘nalishni tanlang.
@@ -16,6 +17,8 @@ Telegram Mini App uchun original yonlama piksel RPG prototipi.
 ## Tekshirish
 
 `node tests/rpg-smoke.cjs` NPC suhbatlari, topshiriqlar, mukofot va teleport ketma-ketligini tekshiradi. Rasmlar haqida `ARTWORK.md` faylida yozilgan.
+
+`node tests/voice-smoke.cjs` audio fayllar va ijro tugmalarini tekshiradi. Ovoz matnlari yangilanganda `scripts/build-lesson-audio.py` orqali tegishli audiolarni qayta yaratish mumkin.
 
 ## Telegram bot
 

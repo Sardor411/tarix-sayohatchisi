@@ -52,8 +52,8 @@ document.querySelectorAll("[data-key]").forEach(b=>{let k=b.dataset.key;b.addEve
 document.addEventListener("keydown",e=>{if(modalOpen||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;let k={ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right",ArrowUp:"jump",w:"jump"," ":"jump"}[e.key];if(k){e.preventDefault();if(!e.repeat||k!=="jump")setKey(k,true)}if(e.key.toLowerCase()==="e"&&!e.repeat)interact()});
 document.addEventListener("keyup",e=>{let k={ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"}[e.key];if(k)setKey(k,false)});window.addEventListener("blur",()=>keys={});
 function openModal(html){keys={};modalOpen=true;$("modalBody").innerHTML=html;$("modal").showModal()}
-function closeModal(){modalOpen=false;keys={};if($("modal").open)$("modal").close()}
-$("modal").addEventListener("close",()=>{modalOpen=false;keys={}});
+function closeModal(){stopNpcVoice();modalOpen=false;keys={};if($("modal").open)$("modal").close()}
+$("modal").addEventListener("close",()=>{stopNpcVoice();modalOpen=false;keys={}});
 function interact(){
  if(modalOpen||warping)return;
  if(Math.abs(x-portalX)<48&&current<save.done){requestWarp();return}

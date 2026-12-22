@@ -48,6 +48,14 @@ a { color:#9bf4f5 }
  border-left:3px solid #ffda83; border-radius:5px;
 }
 .npc-speech p { margin:5px 0; line-height:1.55 }
+.voice-controls { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 3px }
+.voice-controls button { font-size:13px; padding:6px 9px }
+#voiceStatus { display:block; min-height:1.4em }
+.npc-speaker.speaking img { border-color:#ffda83; animation:voice-glow .8s ease-in-out infinite alternate }
+@keyframes voice-glow {
+ from { box-shadow:0 0 0 1px #ffda8350 }
+ to { box-shadow:0 0 0 3px #ffda83a0 }
+}
 .guide-visual {
  display:flex; align-items:stretch; gap:5px; margin:12px 0;
  background:#142331; padding:9px; border:1px solid #526c80; border-radius:6px;
