@@ -69,7 +69,7 @@ function planLabel(i){
 }
 let quizVocabulary=null;
 function makeQuestion(i){
- let e=track.entries[current],speech=lessonSpeech(e,i);
+   let e=track.entries[current],speech=guidePages(e,track,current)[i].text;
  const words=s=>[...s.matchAll(/[\p{L}\p{N}]+(?:[‘’ʻ'][\p{L}\p{N}]+)*/gu)];
  const lower=s=>s.toLocaleLowerCase("uz");
  const stop=new Set(["uchun","bilan","hamda","orqali","uning","edi","bo‘lib","kabi","esa","yoki","qadar","keyin","davrida","haqida","asosiy","muhim"]);
@@ -78,8 +78,14 @@ function makeQuestion(i){
  let picked=eligible[(current+i*2)%eligible.length],answer=picked[0];
  let prompt="NPC aytgan gapdagi bo‘sh joyni to‘ldiring. "+speech.slice(0,picked.index)+"_____"+speech.slice(picked.index+answer.length);
  let own=new Set(words(e.note).map(m=>lower(m[0])));
+   own.add(lower(answer));
  if(!quizVocabulary)quizVocabulary=[...new Set(track.entries.flatMap(v=>words(v.note).map(m=>m[0])).concat(["1206","1492","1789","1914","1991","manbalar","xaritalar","shaharlar","davlatlar"]))];
- let pool=quizVocabulary.filter(v=>v.length>=4&&!own.has(lower(v))&&/^\d+$/.test(v)===/^\d+$/.test(answer));
+   let seen=new Set();
+   let pool=quizVocabulary.filter(v=>{
+    let key=lower(v);
+    if(v.length<4||own.has(key)||seen.has(key)||/^\d+$/.test(v)!==/^\d+$/.test(answer))return false;
+    seen.add(key);return true;
+   });
  pool.sort((a,b)=>Math.abs(a.length-answer.length)-Math.abs(b.length-answer.length));
  let wrong=pool.slice((current+i)%Math.min(12,pool.length),(current+i)%Math.min(12,pool.length)+2);
  if(wrong.length<2)wrong=[...wrong,...pool.filter(v=>!wrong.includes(v))].slice(0,2);

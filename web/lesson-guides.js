@@ -101,11 +101,18 @@ const historyConcepts=[
 ];
 function guidePages(entry,track,index){
  let intro=track.grade===5?historyIntroGuides[index]:null;
+ let authored=typeof AUTHORED_LESSONS!=="undefined"?AUTHORED_LESSONS[track.id]:null;
+ if(authored){
+  let row=authored.trim().split("\n")[index]?.split("|");
+  if(row?.length===3&&row.every(Boolean))return row.map((text,i)=>({
+   heading:["Tarixiy voqea va sharoit","Sabablar va tafsilotlar","Dalillar va xulosa"][i],text
+  }));
+ }
  let matches=historyConcepts.filter(([re])=>re.test(entry.title)).concat(historyConcepts.filter(([re])=>!re.test(entry.title)&&re.test(entry.note)));
  if(intro)return [
   {heading:"Asosiy tushuntirish",text:intro[0]},
   {heading:"Misol va izoh",text:intro[1]},
-  {heading:"Mavzu xulosasi",text:entry.note}
+  {heading:"Dalillar va xulosa",text:typeof INTRO_DETAILS!=="undefined"?INTRO_DETAILS[index]||entry.note:entry.note}
  ];
  return [
   {heading:"Asosiy voqea va tushunchalar",text:entry.note},

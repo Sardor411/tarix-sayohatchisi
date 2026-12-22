@@ -6,7 +6,7 @@ for(let id of ["world","score","chapter","mission","level","modal","modalBody","
 let doc={getElementById(id){if(!els.has(id))els.set(id,new E(id));return els.get(id)},querySelectorAll(){return []},querySelector(){return new E()},addEventListener(){}};
 let next;let box={document:doc,window:{addEventListener(){}},localStorage:{getItem(k){return k==="ts-track-v2"?process.env.TEST_TRACK||null:null},setItem(){}},requestAnimationFrame(fn){next=fn},setTimeout(fn){timers.push(fn)},Image:class{constructor(){this.complete=false}},console,URL,Math};
 vm.createContext(box);
-for(let f of ["web/curriculum.js","web/rpg-scene.js","web/lesson-guides.js","web/rpg-voice.js","web/rpg-npc.js","web/rpg-collection.js","web/rpg.js"])vm.runInContext(fs.readFileSync(f,"utf8"),box);
+for(let f of ["web/curriculum.js","web/rpg-scene.js","web/authored-lessons.js","web/intro-details.js","web/lesson-guides.js","web/rpg-voice.js","web/rpg-npc.js","web/rpg-collection.js","web/rpg.js"])vm.runInContext(fs.readFileSync(f,"utf8"),box);
 const run=s=>vm.runInContext(s,box);
 next();run("requestWarp();visitNpc(2)");assert.equal(run("modalOpen"),false);
 assert.equal(run("npcProgress()"),0);
