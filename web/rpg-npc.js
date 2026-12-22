@@ -1,6 +1,9 @@
 "use strict";
 const npcPositions=[220,335,455];
 const npcRoles=["Tarixchi","Arxivchi","Muzeyshunos"];
+const npcPics=["historian","archivist","curator"].map(name=>{
+ let img=new Image();img.src="npc-"+name+"-v2.png";return img;
+});
 function npcProgress(){
  if(current<save.done)return 3;
  save.studies=save.studies||{};
@@ -39,6 +42,13 @@ function goToNpc(){
 }
 function fightHint(message){$("taskHint").textContent=message}
 function paintNpcSprite(px,base,index,active){
+ let img=npcPics[index];
+ if(img.complete&&img.naturalWidth){
+  let h=62,w=Math.round(h*img.naturalWidth/img.naturalHeight);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(img,Math.round(px-w/2),Math.round(base-h),w,h);
+  return;
+ }
  let palettes=[
   {coat:"#397c91",light:"#72c4cf",shade:"#23465c",hair:"#62402d",hat:"#d5a64d"},
   {coat:"#7356a1",light:"#ae91df",shade:"#413464",hair:"#3a3034",hat:"#c7ad79"},
@@ -74,18 +84,23 @@ function paintNpcs(){
  let progress=npcProgress();
  npcPositions.forEach((pos,i)=>{
   let px=pos-cam;if(px < -45||px > W+45)return;
-  let active=i===progress,done=i<progress,bob=active?Math.round(Math.sin(frame*.06)):0;
+  let active=i===progress;
   rect("#243543aa",px-19,G-6,38,3);
-  paintNpcSprite(px,G-6+bob,i,active);
-  let labelX=Math.max(43,Math.min(W-43,px));
-  ctx.textAlign="center";ctx.font="bold 11px monospace";
-  rect("#101b29",labelX-42,G-84,84,19);
-  rect(active?"#ffce65":done?"#71d8a3":"#8399ad",labelX-41,G-83,82,2);
-  ctx.fillStyle="#ffffff";ctx.fillText(npcRoles[i],labelX,G-70);
-  if(active){
-   rect("#172332",px-5,G-98+bob,10,12);
-   rect("#ffe17c",px-2,G-96+bob,4,6);rect("#ffe17c",px-2,G-88+bob,4,2);
-  }
+  paintNpcSprite(px,G-6,i,active);
+  ctx.textAlign="center";
   ctx.textAlign="start";
  });
+ document.querySelectorAll("[data-npc]").forEach(label=>{
+  let i=+label.dataset.npc,px=npcPositions[i]-cam;
+  label.style.visibility=px<0||px>W?"hidden":"visible";
+  label.style.left="clamp(var(--npc-half), "+(px/W*100)+"%, calc(100% - var(--npc-half)))";
+  label.classList.toggle("active",i===progress);
+  label.classList.toggle("complete",i<progress);
+ });
+}
+function selectNpc(i){
+ if(modalOpen||warping)return;
+ if(i>npcProgress()){fightHint("Avval oldingi NPC bilan suhbatlashing.");return}
+ if(Math.abs(x-npcPositions[i])<34)visitNpc(i);
+ else{walkTarget=npcPositions[i];autoWalk=true}
 }

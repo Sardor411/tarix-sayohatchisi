@@ -25,8 +25,23 @@ button { background:#293e50; border-color:#607b90; color:#fff8e9 }
 dialog p, .answers button { color:#fff8e9; line-height:1.55 }
 dialog canvas { max-width:240px; margin:8px auto; border:1px solid #526c80; border-radius:6px }
 a { color:#9bf4f5 }
+.npc-labels { --npc-half:62px; position:absolute; inset:0; pointer-events:none; z-index:2 }
+.npc-label {
+ position:absolute; top:48%; left:0; visibility:hidden;
+ transform:translate(-50%,-100%);
+ pointer-events:auto; white-space:nowrap;
+ padding:4px 8px; border:2px solid #a6c4d7; border-radius:4px;
+ background:#101c29; color:#fff; font:700 14px/1.2 system-ui,sans-serif;
+ box-shadow:0 2px 0 #0b111b;
+}
+.npc-label.active { border-color:#ffdb79; color:#ffe298; background:#232013 }
+.npc-label.active::before { content:"◆ "; font-size:10px }
+.npc-label.complete { border-color:#7ddba9; color:#b8ffd6 }
+.hud,#level,.controls { z-index:3 }
 @media(max-width:480px) {
  .hud small { font-size:9px; letter-spacing:0 }
  .hud strong { font-size:12px }
  .gamebar p { font-size:15px }
+ .npc-label { font-size:11px; padding:3px 5px; border-width:1px }
+ .npc-labels { --npc-half:42px }
 }

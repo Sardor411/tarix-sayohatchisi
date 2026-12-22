@@ -162,9 +162,7 @@ canvas.addEventListener("pointerup",e=>{
  let r=canvas.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width+cam,py=(e.clientY-r.top)*H/r.height;
  let n=npcPositions.findIndex(p=>Math.abs(px-p)<26);
  if(py>G-100&&py<G+5&&n>=0){
-  if(n>npcProgress()){fightHint("Avval oldingi NPC bilan suhbatlashing.");return}
-  if(Math.abs(x-npcPositions[n])<34)visitNpc(n);
-  else{walkTarget=npcPositions[n];autoWalk=true}
+  selectNpc(n);
   return;
  }
  if(py>G-65&&Math.abs(px-portalX)<26){if(current<save.done&&current<topics.length-1)requestWarp();else fightHint("Teleport uchun NPC topshiriqlarini yakunlang.");return}
@@ -172,6 +170,7 @@ canvas.addEventListener("pointerup",e=>{
 if(window.Telegram?.WebApp){window.Telegram.WebApp.ready();window.Telegram.WebApp.expand()}
 
 $("npcBtn").onclick=goToNpc;
+document.querySelectorAll("[data-npc]").forEach(b=>b.onclick=()=>selectNpc(+b.dataset.npc));
 
 function sceneForTopic(i){
  let title=topics[i][1].toLowerCase();
