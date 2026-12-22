@@ -23,3 +23,7 @@ Telegram Mini App uchun original yonlama piksel RPG prototipi.
 ## Nashr
 
 GitHub Pages workflow `web/` papkasini nashr qiladi. Bot jarayoni Pages’da ishlamaydi.
+
+## Raqiblar
+
+Har bir shaharda ikkita fantastik ruh va bitta qo‘riqchi bor. Mavzuni o‘qib, uch topshiriqni to‘g‘ri bajarish ularni ketma-ket yengadi. Qisman bajarilgan topshiriqlar qurilmada saqlanadi. Barcha raqiblar yengilgach teleport ochiladi.

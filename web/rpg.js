@@ -16,7 +16,7 @@ const topics=[
 [11,"O‘zbekiston mustaqilligi","Mustaqillik maydoni","O‘zbekiston davlat mustaqilligi 1991-yil 31-avgustda e’lon qilingan. 1-sentabr Mustaqillik kuni sifatida nishonlanadi.","Mustaqillik qachon e’lon qilingan?","31-avgust 1991","1-yanvar 1990","9-may 1945","1-sentabr Mustaqillik kuni hisoblanadi."]
 ];
 const $=id=>document.getElementById(id);
-const defaults={done:0,score:0,clan:"",name:"Sayohatchi",photo:""};
+const defaults={done:0,score:0,clan:"",name:"Sayohatchi",photo:"",guardianProgress:{},guardianProgress:{}};
 let save;try{save={...defaults,...JSON.parse(localStorage.getItem("ts-rpg-v1")||"{}")}}catch{save={...defaults}}
 save.done=Math.max(0,Math.min(topics.length,Number(save.done)||0));
 function persist(){try{localStorage.setItem("ts-rpg-v1",JSON.stringify(save))}catch{}refresh()}
@@ -24,7 +24,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 let current=Math.min(save.done,topics.length-1),x=65,y=0,vy=0,face=1,cam=0,keys={},modalOpen=false,frame=0,standing=true;
 const canvas=$("world"),ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;
 const W=480,H=240,G=185,station=300,worldWidth=900;
-function refresh(){let t=topics[current];$("score").textContent=save.score;$("chapter").textContent=t[0]+"-SINF · MAVZU "+(current+1);$("mission").textContent=t[1];$("level").textContent="Daraja "+(1+Math.floor(save.score/60));let ready=current<save.done&&current<topics.length-1;$("warpBtn").disabled=!ready;$("taskHint").textContent=ready?"Darvoza ochildi. Keyingi manzil · "+topics[current+1][2]:"Tarixiy belgiga boring va mavzuni o‘rganing."}
+function refresh(){let t=topics[current];$("score").textContent=save.score;$("chapter").textContent=t[0]+"-SINF · MAVZU "+(current+1);$("mission").textContent=t[1];$("level").textContent="Daraja "+(1+Math.floor(save.score/60));let ready=current<save.done&&current<topics.length-1;$("warpBtn").disabled=!ready;$("taskHint").textContent=ready?"Darvoza ochildi. Keyingi manzil · "+topics[current+1][2]:"Qo‘riqchi: "+guardianNames[current]+" · "+guardianSteps()+"/3 raqib yengildi · belgiga boring"}
 function rect(c,a,b,w,h){ctx.fillStyle=c;ctx.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h))}
 function seed(n){let a=Math.sin(n*127.1+311.7)*43758.5453;return a-Math.floor(a)}
 function mountain(base,col,step,offset){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(0,base);for(let i=-1;i<Math.ceil(W/step)+2;i++){let n=i+Math.floor(cam*offset/step);let xx=i*step-(cam*offset%step);ctx.lineTo(xx,base-18-seed(n+30)*44)}ctx.lineTo(W,base);ctx.fill()}
@@ -45,7 +45,7 @@ function draw(){
  }
  cam=Math.max(0,Math.min(worldWidth-W,x-W*.38));
  ctx.imageSmoothingEnabled=false;paintScene();paintLedges();
- paintQuest(station-cam);paintPortal(portalX-cam,current<save.done&&current<topics.length-1);
+ paintQuest(station-cam);paintWisps();paintGuardian(guardianX-cam);paintPortal(portalX-cam,current<save.done&&current<topics.length-1);
  paintExplorer(x-cam,G-4-y,face,!!(keys.left||keys.right||autoWalk));
  requestAnimationFrame(draw)
 }
@@ -57,22 +57,22 @@ document.addEventListener("keyup",e=>{let k={ArrowLeft:"left",a:"left",ArrowRigh
 function openModal(html){keys={};modalOpen=true;$("modalBody").innerHTML=html;$("modal").showModal()}
 function closeModal(){modalOpen=false;keys={};if($("modal").open)$("modal").close()}
 $("modal").addEventListener("close",()=>{modalOpen=false;keys={}});
-function interact(){if(modalOpen||warping)return;if(Math.abs(x-portalX)<48){requestWarp();return}if(Math.abs(x-station)>48){walkTarget=station;autoWalk=true;return}lesson()}
+function interact(){if(modalOpen||warping)return;if((Math.abs(x-guardianX)<38||nearWisp(x))&&current>=save.done){lesson();return}if(Math.abs(x-portalX)<48){requestWarp();return}if(Math.abs(x-station)>48){walkTarget=station;autoWalk=true;return}lesson()}
 $("interact").addEventListener("click",interact);
 function lesson(){autoWalk=false;lessonPage(0)}
-function lessonPage(page){let t=topics[current];let html='<small>'+t[0]+'-SINF · MAVZU '+(current+1)+'</small><h2>'+t[1]+'</h2><canvas id="lessonArt" width="240" height="72"></canvas><p>'+esc(page===0?t[3]:t[8])+'</p><div class="actions"><button class="gold" id="lessonNext">'+(page===0?'Davom etish':'Topshiriqlarga o‘tish')+'</button><button id="cancel">Yopish</button></div>';if(modalOpen)$("modalBody").innerHTML=html;else openModal(html);art($("lessonArt"),current);$("lessonNext").onclick=()=>page===0?lessonPage(1):question(0);$("cancel").onclick=closeModal}
+function lessonPage(page){let t=topics[current];let html='<small>'+t[0]+'-SINF · MAVZU '+(current+1)+'</small><h2>'+t[1]+'</h2><canvas id="lessonArt" width="240" height="72"></canvas><p>'+esc(page===0?t[3]:t[8])+'</p><div class="actions"><button class="gold" id="lessonNext">'+(page===0?'Davom etish':'Topshiriqlarga o‘tish')+'</button><button id="cancel">Yopish</button></div>';if(modalOpen)$("modalBody").innerHTML=html;else openModal(html);art($("lessonArt"),current);$("lessonNext").onclick=()=>page===0?lessonPage(1):question(current<save.done?0:guardianSteps());$("cancel").onclick=closeModal}
 function question(i){let t=topics[current];if(i===3){finish();return}
 
 let prompt,answers,correct;
 if(i===0){prompt=t[4];answers=[t[6],t[7],t[5]];correct=2}
 else if(i===1){let truth=current%2===0;prompt="Rost yoki yolg‘on? «"+t[4]+"» — "+(truth?t[5]:t[6])+".";answers=["Rost","Yolg‘on"];correct=truth?0:1}
 else{prompt="«"+t[1]+"» mavzusiga mos manzilni toping.";answers=[topics[(current+1)%topics.length][2],t[2],topics[(current+2)%topics.length][2]];correct=1}
-$("modalBody").innerHTML='<small>TOPSHIRIQ '+(i+1)+' / 3</small><h2>'+prompt+'</h2><div class="answers">'+answers.map((a,j)=>'<button data-answer="'+j+'">'+esc(a)+'</button>').join("")+'</div><p class="feedback" id="feedback"></p><button id="cancel">Yopish</button>';
-$("cancel").onclick=closeModal;document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{if(+b.dataset.answer===correct)question(i+1);else $("feedback").textContent="Yana bir bor o‘ylab ko‘ring."})}
+$( "modalBody").innerHTML='<small>TOPSHIRIQ '+(i+1)+' / 3 · '+esc(i<2?'Ruh '+(i+1):guardianNames[current])+'</small><h2>'+prompt+'</h2><div class="answers">'+answers.map((a,j)=>'<button data-answer="'+j+'">'+esc(a)+'</button>').join("")+'</div><p class="feedback" id="feedback"></p><button id="cancel">Yopish</button>';
+$("cancel").onclick=closeModal;document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{if(+b.dataset.answer===correct){recordGuardianHit(i);question(i+1)}else $("feedback").textContent="Javobni qayta tekshiring. To‘g‘ri javob raqibni yengadi."})}
 function finish(){
- let fresh=current===save.done;if(fresh){save.done++;save.score+=30;persist()}
+ let fresh=current===save.done;if(fresh){defeatCity=current;defeatFrame=frame;save.done++;save.score+=30;persist()}
  let hasNext=current<topics.length-1;
- $("modalBody").innerHTML='<small>YAKUNLANDI</small><h2>🏛 '+topics[current][2]+' ochildi!</h2><p>'+(fresh?'+30 ball. Shahar kolleksiyangizga qo‘shildi.':'Mavzu takrorlandi.')+'</p><div class="actions"><button id="next" class="gold">'+(hasNext?'Teleportga borish':'Yakunlash')+'</button><button id="cancel">Yopish</button></div>';
+ $("modalBody").innerHTML='<small>QO‘RIQCHI YENGILDI</small><h2>🏛 '+topics[current][2]+' ochildi!</h2><p>'+(fresh?'+30 ball. Shahar kolleksiyangizga qo‘shildi.':'Mavzu takrorlandi.')+'</p><div class="actions"><button id="next" class="gold">'+(hasNext?'Teleportga borish':'Yakunlash')+'</button><button id="cancel">Yopish</button></div>';
  $("cancel").onclick=closeModal;$("next").onclick=()=>{closeModal();if(hasNext)requestWarp();else panel("cities")};
 }
 function requestWarp(){if(modalOpen||warping||current>=save.done||current>=topics.length-1)return;walkTarget=portalX;autoWalk=true}
@@ -116,7 +116,15 @@ rect("#695342",xx,G-22,2,21);rect("#a6583f",xx+2,G-22,9,6);rect("#e4b46b",xx+2,G
 canvas.addEventListener("pointerup",e=>{
  if(modalOpen||warping)return;
  let r=canvas.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width+cam,py=(e.clientY-r.top)*H/r.height;
- if(py>G-65&&Math.abs(px-portalX)<26){if(current<save.done&&current<topics.length-1)requestWarp();else $("taskHint").textContent="Teleportni ochish uchun mavzuni yakunlang."}
+ if(py>G-58&&(Math.abs(px-guardianX)<25||nearWisp(px))&&current>=save.done){walkTarget=station;autoWalk=true}
+ else if(py>G-65&&Math.abs(px-portalX)<26){if(current<save.done&&current<topics.length-1)requestWarp();else $("taskHint").textContent="Teleportni ochish uchun mavzuni yakunlang."}
  else if(py>G-55&&Math.abs(px-station)<34){walkTarget=station;autoWalk=true}
 });
 if(window.Telegram?.WebApp){window.Telegram.WebApp.ready();window.Telegram.WebApp.expand()}
+
+function guardianSteps(){if(current<save.done)return 3;return Math.max(0,Math.min(3,Number(save.guardianProgress?.[current])||0))}
+function recordGuardianHit(i){
+ if(current!==save.done)return;
+ hitCity=current;hitIndex=i;hitFrame=frame;save.guardianProgress=save.guardianProgress||{};
+ save.guardianProgress[current]=Math.max(guardianSteps(),Math.min(3,i+1));persist();
+}
