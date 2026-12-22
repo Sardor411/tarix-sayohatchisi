@@ -8,7 +8,8 @@ Telegram Mini App uchun original yonlama piksel RPG prototipi.
 - Faol fantastik raqibga yaqinlashib F yoki ✦ tugmasi bilan energiya zarbasi yuboring. Telefonda ekrandagi tugmalardan foydalaning.
 - Raqib yengilgach mavzu ochiladi. Uni o‘qing va topshiriqni bajaring. Shundan keyin keyingi raqib faollashadi.
 - Uch raqibning mavzu bosqichlari yakunlangach 30 ball beriladi, shahar kolleksiyaga qo‘shiladi va teleport ochiladi.
-- 5–11-sinflar uchun 14 ta namuna mavzu mavjud. Barcha darsliklarning to‘liq mundarijasi hali kiritilmagan.
+- 5–11-sinflar uchun 12 ta alohida yo‘nalish va taqvim reja bo‘yicha 392 ta mavzu bloki mavjud. Sinf va fan menyusidan yo‘nalishni tanlang.
+- Har yo‘nalishning rivoji alohida saqlanadi. Darslik va taqvim reja havolalari [O‘quv yo‘nalishlari](CURRICULUM.md) faylida berilgan. Ayrim mavzularda qisqa izoh o‘rniga darslik havolasi mavjud. PDF sahifalari avtomatik moslashtirilgan va tekshirish talab qiladi.
 - Avatar fotosi va o‘yin rivoji qurilmada saqlanadi. Klan reytingi mahalliy namuna. Umumiy reyting uchun server kerak.
 
 ## Tekshirish

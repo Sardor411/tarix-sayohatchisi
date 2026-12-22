@@ -11,6 +11,10 @@
 </svg>
 <main>
 <header><div class="brand"><div class="crest"><svg><use href="#compass"/></svg></div><div><small>TARIXIY SARGUZASHT</small><h1>Tarix Sayohatchisi</h1></div></div><div class="score">✦ <b id="score">0</b><span> ball</span></div></header>
+<section class="route-select" aria-label="O‘quv yo‘nalishi">
+<label>Sinf <select id="gradeSelect"></select></label>
+<label>Fan <select id="subjectSelect"></select></label>
+</section>
 <section class="game">
 <div class="scene"><canvas id="world" width="480" height="240" aria-label="Tarixiy hudud bo‘ylab yurish o‘yini"></canvas>
 <div class="hud"><div><small id="chapter"></small><strong id="mission"></strong></div></div><span id="level"></span><div class="energy" aria-label="Qahramon quvvati"><i id="energyFill"></i></div>
@@ -21,4 +25,4 @@
 <nav><button data-panel="map"><svg><use href="#map"/></svg> Xarita</button><button data-panel="cities"><svg><use href="#city"/></svg> Shaharlar</button><button data-panel="hero"><svg><use href="#hero"/></svg> Qahramon</button><button data-panel="clan"><svg><use href="#clan"/></svg> Klan</button></nav>
 <section id="panel"></section><p class="hint">← → yoki A/D · yurish &nbsp; Space · sakrash &nbsp; F · energiya zarbasi &nbsp; E · o‘rganish yoki teleport</p><footer>Tarix Sayohatchisi · tarixiy sarguzasht</footer></main>
 <dialog id="modal"><div id="modalBody"></div></dialog><div id="warp" role="status" aria-live="polite"><div>✦</div><span>Teleportatsiya</span></div>
-<script src="rpg-scene.js"></script><script src="rpg-combat.js"></script><script src="rpg.js"></script></body></html>
+<script src="curriculum.js"></script><script src="rpg-scene.js"></script><script src="rpg-combat.js"></script><script src="rpg.js"></script></body></html>

@@ -3,7 +3,7 @@ const scenePics={};
 for(const [key,file] of Object.entries({silk:"city-silkroad.png",nile:"city-nile.png",classic:"city-classical.png",hero:"explorer.png"})){let im=new Image();im.src=file;scenePics[key]=im}
 const portalX=565;
 function paintScene(){
- let key=current===1?"nile":current===2||current===3?"classic":"silk";
+ let key=sceneForTopic(current);
  let im=scenePics[key],tile=480,offset=Math.floor(cam)%960;
  if(im.complete&&im.naturalWidth){
   for(let n=0;n<3;n++){let left=n*tile-offset;ctx.save();if(n%2===1){ctx.translate(left+tile,0);ctx.scale(-1,1);ctx.drawImage(im,0,0,tile,H)}else ctx.drawImage(im,left,0,tile,H);ctx.restore()}

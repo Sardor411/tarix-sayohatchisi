@@ -1,32 +1,20 @@
 "use strict";
-const topics=[
-[5,"Tarixiy manbalar","Manbalar shahri","Tarix o‘tmishni yozma, moddiy va og‘zaki manbalar orqali o‘rganadi.","Tanga qaysi manba turiga kiradi?","Moddiy","Og‘zaki","Yozma","Arxiv hujjati yozma manbadir."],
-[5,"Qadimgi Misr","Nil bo‘yi","Misr sivilizatsiyasi Nil daryosi vodiysida rivojlangan. Daryo dehqonchilik uchun suv va unumdor loy keltirgan.","Misr qaysi daryo bo‘yida rivojlangan?","Nil","Dajla","Frot","Misrda Nil suvi dehqonchilikda ishlatilgan."],
-[6,"Qadimgi Yunoniston","Afina","Qadimgi Yunonistonda polislar shahar-davlatlar bo‘lgan. Afina demokratiyaning qadimgi shakllaridan biri bilan tanilgan.","Afina nima edi?","Polis","Piramida","Imperiya poytaxti","Polis shahar-davlat bo‘lishi mumkin."],
-[6,"Qadimgi Rim","Rim","Rim dastlab respublika, keyinchalik imperiya sifatida rivojlangan. Rimliklar yo‘llar va suv inshootlari qurgan.","Rimda suv olib keluvchi inshoot nima?","Akveduk","Zikkurat","Maqbara","Rimda akveduklar suv tashish uchun xizmat qilgan."],
-[7,"Ilk o‘rta asrlar","Ipak yo‘li","Buyuk Ipak yo‘li bo‘ylab savdo bilan birga bilim, madaniyat va g‘oyalar ham tarqalgan.","Ipak yo‘li nima uchun muhim edi?","Savdo va madaniy almashinuv","Faqat dengiz sayohati","Faqat sport","Ipak yo‘li orqali g‘oyalar ham tarqalgan."],
-[7,"Somoniylar davlati","Buxoro","Somoniylar davrida Buxoro yirik siyosiy va madaniy markaz bo‘lgan. Ilm-fan va hunarmandchilik rivojlangan.","Somoniylar davrining muhim markazi qaysi?","Buxoro","Afina","Rim","Buxoro Somoniylar davrida muhim markaz bo‘lgan."],
-[8,"Amir Temur davlati","Samarqand","Amir Temur 1370-yilda hokimiyatga kelgan. Samarqand uning davlati poytaxtiga aylangan.","Amir Temur davlati poytaxti qaysi?","Samarqand","Xiva","Toshkent","Samarqand Amir Temur davrida poytaxt bo‘lgan."],
-[8,"Temuriylar ilm-fani","Ulug‘bek rasadxonasi","Mirzo Ulug‘bek Samarqandda rasadxona bunyod ettirgan. U astronomik kuzatishlar olib borgan.","Ulug‘bek qaysi fanni rivojlantirgan?","Astronomiya","Geologiya","Tibbiyot","Ulug‘bek osmon jismlarini kuzatgan."],
-[9,"Sanoat inqilobi","Manchester","XVIII asrda Britaniyada boshlangan sanoat inqilobi ishlab chiqarishning mexanizatsiyalashuvini tezlashtirgan.","Sanoat inqilobi qayerda boshlangan?","Britaniya","Misr","Yaponiya","Sanoat inqilobi dastlab Britaniyada boshlangan."],
-[9,"XIX asr Turkistoni","Toshkent","1865-yilda Toshkent Rossiya imperiyasi tomonidan egallangan. Keyinchalik u Turkiston general-gubernatorligi markazi bo‘lgan.","Toshkent qachon egallangan?","1865","1750","1918","1865-yilda Toshkent egallangan."],
-[10,"Jadidchilik","Yangi maktab","Jadidlar yangi usul maktablari, matbuot va ma’rifat orqali jamiyatni rivojlantirishga intilgan.","Jadidlar qaysi sohani rivojlantirgan?","Ta’lim va matbuot","Faqat konchilik","Faqat dengizchilik","Jadidlar yangi usul maktablarini ochgan."],
-[10,"Birinchi jahon urushi","Versal","Birinchi jahon urushi 1914–1918-yillarda bo‘lib o‘tgan. 1919-yilda Versal shartnomasi imzolangan.","Urush qaysi yillarda bo‘lgan?","1914–1918","1939–1945","1812–1815","Versal shartnomasi 1919-yilda imzolangan."],
-[11,"Ikkinchi jahon urushi","Tinchlik maydoni","Ikkinchi jahon urushi 1939–1945-yillarda davom etgan. Urush millionlab insonlar hayotiga ta’sir ko‘rsatgan.","Ikkinchi jahon urushi qachon tugagan?","1945","1918","1960","Ikkinchi jahon urushi 1945-yilda tugagan."],
-[11,"O‘zbekiston mustaqilligi","Mustaqillik maydoni","O‘zbekiston davlat mustaqilligi 1991-yil 31-avgustda e’lon qilingan. 1-sentabr Mustaqillik kuni sifatida nishonlanadi.","Mustaqillik qachon e’lon qilingan?","31-avgust 1991","1-yanvar 1990","9-may 1945","1-sentabr Mustaqillik kuni hisoblanadi."]
-];
+let chosenTrack="";try{chosenTrack=localStorage.getItem("ts-track-v2")||""}catch{}
+const track=CURRICULUM.find(t=>t.id===chosenTrack)||CURRICULUM[0];
+const topics=track.entries.map((e,i)=>[track.grade,e.title,"Manzil "+(i+1),e.note||"", "", "", "", "", ""]);
+const saveKey="ts-rpg-v2:"+track.id;
 const $=id=>document.getElementById(id);
-const defaults={done:0,score:0,clan:"",name:"Sayohatchi",photo:"",guardianProgress:{},guardianProgress:{}};
-let save;try{save={...defaults,...JSON.parse(localStorage.getItem("ts-rpg-v1")||"{}")}}catch{save={...defaults}}
+const defaults={done:0,score:0,clan:"",name:"Sayohatchi",photo:"",guardianProgress:{}};
+let save;try{save={...defaults,...JSON.parse(localStorage.getItem(saveKey)||"{}")}}catch{save={...defaults}}
 save.done=Math.max(0,Math.min(topics.length,Number(save.done)||0));
-function persist(){try{localStorage.setItem("ts-rpg-v1",JSON.stringify(save))}catch{}refresh()}
+function persist(){try{localStorage.setItem(saveKey,JSON.stringify(save))}catch{}refresh()}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let current=Math.min(save.done,topics.length-1),x=65,y=0,vy=0,face=1,cam=0,keys={},modalOpen=false,frame=0,standing=true;
 const canvas=$("world"),ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;
 const W=480,H=240,G=185,station=300,worldWidth=900;
 function refresh(){
  let t=topics[current],s=combatState(),ready=current<save.done&&current<topics.length-1;
- $("score").textContent=save.score;$("chapter").textContent=t[0]+"-SINF · MAVZU "+(current+1);
+ $("score").textContent=save.score;$("chapter").textContent=t[0]+"-SINF · "+track.subject.toUpperCase()+" · "+planLabel(current);
  $("mission").textContent=t[1];$("level").textContent="Daraja "+(1+Math.floor(save.score/60));$("warpBtn").disabled=!ready;
  $("taskHint").textContent=ready?"Darvoza ochildi. Keyingi manzil · "+topics[current+1][2]:
  current<save.done?"Shahar yakunlangan.":
@@ -76,22 +64,53 @@ function interact(){
 }
 $("interact").addEventListener("click",interact);
 function lesson(){autoWalk=false;lessonPage(0)}
+function planLabel(i){
+ let e=track.entries[i],ls=e.lessons;return (e.period?e.period+" · ":"")+(ls.length===1?ls[0]:ls[0]+"–"+ls[ls.length-1])+"-dars";
+}
+function sourceLink(i){
+ let e=track.entries[i],url=track.bookUrl+(e.page?"#page="+e.page:"");
+ return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Darslik'+(e.page?' · taxminiy PDF '+e.page+'-sahifa':' · mundarijadan toping')+'</a>';
+}
 function lessonPage(page){
- let t=topics[current],s=combatState(),stage=Math.min(2,s.studied);
- let text=stage===0?(page===0?t[3]:t[8]):stage===1?(page===0?t[8]:t[4]+" — "+t[5]):(page===0?t[3]:t[2]+" · "+t[8]);
- let html='<small>'+t[0]+'-SINF · MAVZU '+(current+1)+' · '+(current<save.done?'TAKRORLASH':'RAQIB YENGILDI')+'</small><h2>'+t[1]+'</h2><canvas id="lessonArt" width="240" height="72"></canvas><p>'+esc(text)+'</p><div class="actions"><button class="gold" id="lessonNext">'+(page===0?'Davom etish':current<save.done?'Yopish':'Topshiriqqa o‘tish')+'</button><button id="cancel">Yopish</button></div>';
+ let e=track.entries[current],stage=Math.min(2,combatState().studied);
+ let cues=[e.names.length?'Shaxs va joylar · '+e.names.join(', '):'',e.dates.length?'Sanalar · '+e.dates.join(', '):''].filter(Boolean);
+ let text=page===0?(e.note||"Darslikdan shu mavzuni o‘qing. Asosiy voqea, uning sabablari va oqibatlarini ajrating."):
+  (cues.length?cues.join(" · "):"Darslikdagi asosiy tushunchalarni aniqlang va ularni o‘z so‘zingiz bilan izohlang.")+" · Keyingi mavzu: "+track.entries[(current+1)%track.entries.length].title;
+ let html='<small>'+track.grade+'-SINF · '+esc(track.subject)+' · '+esc(planLabel(current))+'</small><h2>'+esc(e.title)+'</h2><canvas id="lessonArt" width="240" height="72"></canvas><p>'+esc(text)+'</p><p>'+sourceLink(current)+'</p><div class="actions"><button class="gold" id="lessonNext">'+(page===0?'Davom etish':current<save.done?'Yopish':'Topshiriqqa o‘tish')+'</button><button id="cancel">Yopish</button></div>';
  if(modalOpen)$("modalBody").innerHTML=html;else openModal(html);
  art($("lessonArt"),current);$("lessonNext").onclick=()=>page===0?lessonPage(1):current<save.done?closeModal():question(stage);
  $("cancel").onclick=closeModal;
 }
-function question(i){let t=topics[current];if(i===3){finish();return}
-
-let prompt,answers,correct;
-if(i===0){prompt=t[4];answers=[t[6],t[7],t[5]];correct=2}
-else if(i===1){let truth=current%2===0;prompt="Rost yoki yolg‘on? «"+t[4]+"» — "+(truth?t[5]:t[6])+".";answers=["Rost","Yolg‘on"];correct=truth?0:1}
-else{prompt="«"+t[1]+"» mavzusiga mos manzilni toping.";answers=[topics[(current+1)%topics.length][2],t[2],topics[(current+2)%topics.length][2]];correct=1}
-$( "modalBody").innerHTML='<small>TOPSHIRIQ '+(i+1)+' / 3 · '+esc(i<2?'Ruh '+(i+1):guardianNames[current])+'</small><h2>'+prompt+'</h2><div class="answers">'+answers.map((a,j)=>'<button data-answer="'+j+'">'+esc(a)+'</button>').join("")+'</div><p class="feedback" id="feedback"></p><button id="cancel">Yopish</button>';
-$("cancel").onclick=closeModal;document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{if(+b.dataset.answer===correct){completeStudy(i)}else $("feedback").textContent="Javobni qayta tekshiring va yana urinib ko‘ring."})}
+function makeQuestion(i){
+ let e=track.entries[current],others=track.entries.filter((v,k)=>k!==current);
+ const unique=a=>[...new Set(a.filter(Boolean))];
+ let prompt,answer,wrong=[];
+ if(i===0&&e.note){
+  prompt="Ushbu izoh qaysi mavzuga tegishli? "+e.note;answer=e.title;wrong=unique(others.filter(v=>v.note!==e.note).map(v=>v.title));
+ }else if(i===1&&e.dates.length){
+  let year=v=>(v.match(/\d{3,4}/)||[""])[0];answer=e.dates[0];let own=new Set(e.dates.map(year));
+  wrong=unique([...others.flatMap(v=>v.dates), "1206-yil","1492-yil","1789-yil","1914-yil","1991-yil"]).filter(v=>!own.has(year(v)));
+  prompt="Darslikning shu bo‘limida qaysi sana uchraydi?";
+ }else if(i===2&&e.names.length){
+  answer=e.names[0];let own=new Set(e.names);
+  wrong=unique(others.flatMap(v=>v.names)).filter(v=>!own.has(v));prompt="Ushbu mavzu sahifalarida qaysi nom uchraydi?";
+ }else{
+  let target=i===2?(current+1)%track.entries.length:current;
+  let v=track.entries[target];answer=v.title;wrong=unique(track.entries.filter((_,k)=>k!==target).map(z=>z.title));
+  prompt=(i===2?'Keyingi mavzuni toping. ':'Ish rejasidagi mavzuni toping. ')+planLabel(target);
+ }
+ let choices=[answer,...wrong.filter(v=>v!==answer).slice(0,2)];
+ // Stable rotation varies the correct position across topics and stages.
+ let shift=(current+i)%choices.length;choices=choices.slice(shift).concat(choices.slice(0,shift));
+ return {prompt,choices,correct:choices.indexOf(answer)};
+}
+function question(i){
+ let q=makeQuestion(i);
+ $("modalBody").innerHTML='<small>TOPSHIRIQ '+(i+1)+' / 3</small><h2>'+esc(q.prompt)+'</h2><div class="answers">'+q.choices.map((v,j)=>'<button data-answer="'+j+'">'+esc(v)+'</button>').join("")+'</div><p class="feedback" id="feedback"></p><button id="cancel">Yopish</button>';
+ $("cancel").onclick=closeModal;document.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{
+  if(+b.dataset.answer===q.correct)completeStudy(i);else $("feedback").textContent="Javobni qayta tekshiring va yana urinib ko‘ring.";
+ });
+}
 function finish(){
  let fresh=current===save.done;if(fresh){save.done++;save.score+=30;persist()}
  let hasNext=current<topics.length-1;
@@ -109,9 +128,12 @@ let photoImg=null,autoWalk=false,walkTarget=station,warping=false;
 function loadPhoto(){photoImg=null;if(save.photo){let im=new Image();im.onload=()=>photoImg=im;im.src=save.photo}}
 loadPhoto();
 function island(c,x,y,w,h,n){c.fillStyle="#514f4b";for(let j=0;j<h;j++){let a=Math.sin(j/h*Math.PI)*w*.19;c.fillRect(Math.round(x+a),y+j,Math.round(w-2*a),1)}c.fillStyle="#72964f";for(let j=0;j<9;j++){let a=Math.abs(4-j)*w*.035;c.fillRect(Math.round(x+a),y-8+j,Math.round(w-2*a),1)}for(let k=0;k<5;k++){let xx=x+w*(.13+k*.16),yy=y-7-seed(n+k)*7;c.fillStyle="#446c43";c.fillRect(xx,yy-4,5,6)}c.fillStyle="#c8a570";c.fillRect(x+w*.42,y-21,12,14);c.fillStyle="#816547";c.fillRect(x+w*.40,y-23,16,3)}
-function art(el,idx,map=false){let c=el.getContext("2d");c.imageSmoothingEnabled=false;let w=el.width,h=el.height;let pic=scenePics[idx===1?"nile":idx===2||idx===3?"classic":"silk"];if(!map&&pic.complete&&pic.naturalWidth){c.drawImage(pic,0,0,w,h);return}c.fillStyle="#315f72";c.fillRect(0,0,w,h);for(let i=0;i<75;i++){c.fillStyle=i%2?"#447b86":"#558991";c.fillRect(Math.round(seed(i+idx)*w),Math.round(seed(i+88)*h),5,1)}if(map){for(let j=0;j<7;j++){island(c,8+j*(w-22)/7,30+(j%2)*20,(w-30)/7*.9,13,j)}}else island(c,12,h*.56,w-24,h*.34,idx)}
+function art(el,idx,map=false){let c=el.getContext("2d");c.imageSmoothingEnabled=false;let w=el.width,h=el.height;let pic=scenePics[sceneForTopic(idx)];if(!map&&pic.complete&&pic.naturalWidth){c.drawImage(pic,0,0,w,h);return}c.fillStyle="#315f72";c.fillRect(0,0,w,h);for(let i=0;i<75;i++){c.fillStyle=i%2?"#447b86":"#558991";c.fillRect(Math.round(seed(i+idx)*w),Math.round(seed(i+88)*h),5,1)}if(map){for(let j=0;j<7;j++){island(c,8+j*(w-22)/7,30+(j%2)*20,(w-30)/7*.9,13,j)}}else island(c,12,h*.56,w-24,h*.34,idx)}
 function panel(name){document.querySelectorAll("[data-panel]").forEach(b=>b.classList.toggle("active",b.dataset.panel===name));let p=$("panel");
-if(name==="map"){p.innerHTML='<h2>Xronologik xarita</h2><p class="hint">5–11-sinflar bo‘ylab ketma-ket sayohat.</p><canvas id="mapArt" width="420" height="75"></canvas><div class="cards">'+[5,6,7,8,9,10,11].map(g=>{let idx=topics.findIndex(t=>t[0]===g),open=idx<=save.done;return '<article class="card '+(open?'':'locked')+'"><h3>'+g+'-sinf</h3><p>'+(open?'Hudud ochiq':'🔒 Qulflangan')+'</p><button data-go="'+idx+'" '+(open?'':'disabled')+'>Hududga o‘tish</button></article>'}).join("")+'</div><h3>Hudud mavzulari</h3><div class="cards">'+topics.map((t,i)=>t[0]===topics[current][0]?'<article class="card"><h3>'+esc(t[1])+'</h3><p>'+(i<save.done?'✓ O‘zlashtirilgan':i===save.done?'Joriy mavzu':'🔒')+'</p><button data-go="'+i+'" '+(i>save.done?'disabled':'')+'>Tanlash</button></article>':'').join("")+'</div>';art($("mapArt"),0,true)}
+if(name==="map"){
+ p.innerHTML='<h2>'+track.grade+'-sinf · '+esc(track.subject)+'</h2><p class="hint">Yillik ish rejasi tartibi · '+save.done+' / '+topics.length+' mavzu</p><canvas id="mapArt" width="420" height="75"></canvas><p><a href="'+esc(track.planUrl)+'" target="_blank" rel="noopener noreferrer">Yillik taqvim reja</a> · '+sourceLink(current)+'</p><div class="cards">'+track.entries.map((e,i)=>'<article class="card '+(i>save.done?'locked':'')+'"><small>'+esc(planLabel(i))+'</small><h3>'+esc(e.title)+'</h3><p>'+(i<save.done?'✓ Yakunlangan':i===save.done?'Joriy mavzu':'🔒 Qulflangan')+'</p><button data-go="'+i+'" '+(i>save.done?'disabled':'')+'>Tanlash</button></article>').join("")+'</div>';
+ art($("mapArt"),0,true);
+}
 if(name==="cities"){p.innerHTML='<h2>Shaharlar kolleksiyasi</h2><div class="cards">'+topics.map((t,i)=>'<article class="card '+(i<save.done?'':'locked')+'">'+(i<save.done?'<canvas class="city-art" width="120" height="60" data-city="'+i+'"></canvas>':'<p>🔒</p>')+'<h3>'+esc(t[2])+'</h3><p>'+(i<save.done?'Ochildi':'Mavzuni yakunlang')+'</p></article>').join("")+'</div>';p.querySelectorAll("[data-city]").forEach(c=>art(c,+c.dataset.city))}
 if(name==="hero"){p.innerHTML='<h2>Qahramon</h2><div class="actions">'+(save.photo?'<img id="portrait" src="'+save.photo+'" alt="Avatar">':'<span>🧑‍🎓</span>')+'<div><b>'+esc(save.name)+'</b><p>Daraja '+(1+Math.floor(save.score/60))+' · '+save.score+' ball</p></div></div><div class="actions"><button id="photoBtn">Foto orqali avatar</button><button id="removePhoto">Avatarni o‘chirish</button><input id="photoFile" type="file" accept="image/*" hidden></div><h3>Yig‘ilgan yodgorliklar</h3><div class="cards">'+topics.slice(0,save.done).map(t=>'<div class="card">📜 '+esc(t[2])+'</div>').join("")+'</div><p class="hint">Foto faqat shu qurilmada saqlanadi.</p>';
 $("photoBtn").onclick=()=>$("photoFile").click();$("removePhoto").onclick=()=>{save.photo="";loadPhoto();persist();panel("hero")};$("photoFile").onchange=e=>{let f=e.target.files[0];if(!f)return;let url=URL.createObjectURL(f),im=new Image();im.onload=()=>{let c=document.createElement("canvas");c.width=c.height=96;let s=Math.min(im.width,im.height);c.getContext("2d").drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96);save.photo=c.toDataURL("image/jpeg",.75);URL.revokeObjectURL(url);loadPhoto();persist();panel("hero")};im.onerror=()=>URL.revokeObjectURL(url);im.src=url}}
@@ -147,3 +169,19 @@ if(window.Telegram?.WebApp){window.Telegram.WebApp.ready();window.Telegram.WebAp
 
 function guardianSteps(){return combatState().studied}
 $("attack").onclick=attack;
+
+function sceneForTopic(i){
+ let title=topics[i][1].toLowerCase();
+ if(/misr|nil vodiysi|fir’avn/.test(title))return "nile";
+ if(track.grade===6||track.subject==="Jahon tarixi"&&track.grade<=8)return "classic";
+ return "silk";
+}
+function selectTrack(id){try{localStorage.setItem("ts-track-v2",id)}catch{}location.reload()}
+function setupTracks(){
+ let grades=[5,6,7,8,9,10,11];
+ $("gradeSelect").innerHTML=grades.map(g=>'<option value="'+g+'" '+(g===track.grade?'selected':'')+'>'+g+'-sinf</option>').join("");
+ $("subjectSelect").innerHTML=CURRICULUM.filter(t=>t.grade===track.grade).map(t=>'<option value="'+t.id+'" '+(t.id===track.id?'selected':'')+'>'+esc(t.subject)+'</option>').join("");
+ $("gradeSelect").onchange=()=>{let t=CURRICULUM.find(t=>t.grade===+$("gradeSelect").value);if(t)selectTrack(t.id)};
+ $("subjectSelect").onchange=()=>selectTrack($("subjectSelect").value);
+}
+setupTracks();
