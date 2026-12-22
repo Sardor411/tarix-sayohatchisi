@@ -4,12 +4,17 @@ Telegram Mini App uchun original yonlama piksel RPG prototipi.
 
 ## O‘yin
 
-- Qahramon klaviatura yoki ekrandagi tugmalar orqali yuradi va sakraydi.
-- Tarixiy belgi yonida mavzuning ikki sahifasini o‘qib, uch topshiriq bajariladi.
+- Qahramon klaviatura yoki ekrandagi tugmalar orqali yuradi, sakraydi va platformalarga chiqadi.
+- Tarixiy belgida mavzuning ikki sahifasi o‘qilib, uch topshiriq bajariladi.
 - Har bir yakunlangan mavzu shahar maketini ochadi va 30 ball beradi.
-- Xarita 5–11-sinflar bo‘ylab ketma-ket ochiladi. Hozir 14 ta namuna mavzu bor. Barcha darsliklarning to‘liq mundarijasi hali kiritilmagan.
+- Topshiriqlar tugagach teleport darvozasi faollashadi. Teleport tugmasi qahramonni darvozaga olib boradi va keyingi shaharga o‘tkazadi.
+- Xarita 5–11-sinflar bo‘ylab ketma-ket ochiladi. Hozir 14 ta namuna mavzu va uchta original manzara mavjud. Barcha darsliklarning to‘liq mundarijasi hali kiritilmagan.
 - Qahramon sahifasida ixtiyoriy suratli avatar tanlash mumkin. Surat qurilmada saqlanadi.
 - Klan va reyting hozir mahalliy namuna. Umumiy sinf reytingi uchun server va Telegram foydalanuvchi identifikatsiyasini tekshirish kerak.
+
+## Tekshirish
+
+`node tests/rpg-smoke.cjs` buyrug‘i mavzu rivoji, yopiq darvoza va teleport jarayonini tekshiradi. Rasmlar haqida `ARTWORK.md` faylida yozilgan.
 
 ## Telegram bot
 
@@ -17,4 +22,4 @@ Telegram Mini App uchun original yonlama piksel RPG prototipi.
 
 ## Nashr
 
-GitHub Pages workflow `web/` papkasini nashr qiladi. O‘yin GitHub Pages orqali ishlaydi. Bot jarayoni Pages’da ishlamaydi.
+GitHub Pages workflow `web/` papkasini nashr qiladi. Bot jarayoni Pages’da ishlamaydi.

@@ -1,11 +1,24 @@
 <!doctype html>
-<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#142329"><title>Tarix Sayohatchisi</title><link rel="stylesheet" href="rpg.css"><script src="https://telegram.org/js/telegram-web-app.js"></script></head>
-<body><main>
-<header><div><small>PIXEL TARIX RPG</small><h1>Tarix Sayohatchisi</h1></div><div class="score">★ <b id="score">0</b></div></header>
-<section class="game"><div class="hud"><div><small id="chapter"></small><strong id="mission"></strong></div><span id="level"></span></div>
-<div class="scene"><canvas id="world" width="480" height="240" aria-label="Tarixiy hudud bo‘ylab yurish o‘yini"></canvas></div>
-<div class="controls"><div><button data-key="left" aria-label="Chapga">◀</button><button data-key="right" aria-label="O‘ngga">▶</button></div><div><button data-key="jump">↑ Sakrash</button><button id="interact" class="gold">E · O‘rganish</button></div></div>
-<p class="hint">← → yoki A/D bilan yuring. Space bilan sakrang. Belgiga yaqinlashib E ni bosing.</p></section>
-<nav><button data-panel="map">🗺 Xarita</button><button data-panel="cities">🏛 Shaharlar</button><button data-panel="hero">🎒 Qahramon</button><button data-panel="clan">👥 Klan</button></nav>
-<section id="panel"></section><footer>Tarix Sayohatchisi · mahalliy o‘yin prototipi</footer></main>
-<dialog id="modal"><div id="modalBody"></div></dialog><script src="rpg.js"></script></body></html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101923"><title>Tarix Sayohatchisi</title><link rel="stylesheet" href="rpg.css"><script src="https://telegram.org/js/telegram-web-app.js"></script></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+<symbol id="compass" viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12Z M12 5 15 12 12 19 9 12Z M5 12H19"/></symbol>
+<symbol id="map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2z M9 3v15 M15 6v15"/></symbol>
+<symbol id="city" viewBox="0 0 24 24"><path d="M3 21h18 M5 21V9h14v12 M4 9l8-6 8 6z M9 21v-7h6v7"/></symbol>
+<symbol id="hero" viewBox="0 0 24 24"><path d="M8 7V5a4 4 0 0 1 8 0v2 M6 8h12l2 12H4z M8 14h8v5H8z"/></symbol>
+<symbol id="clan" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2z M16 5a3 3 0 0 1 0 6 M18 14a5 5 0 0 1 3 5v1"/></symbol>
+<symbol id="portal" viewBox="0 0 24 24"><path d="M5 21V10a7 7 0 0 1 14 0v11 M3 21h18 M9 19V10a3 3 0 0 1 6 0v9 M12 8v10"/></symbol>
+</svg>
+<main>
+<header><div class="brand"><div class="crest"><svg><use href="#compass"/></svg></div><div><small>TARIXIY SARGUZASHT</small><h1>Tarix Sayohatchisi</h1></div></div><div class="score">✦ <b id="score">0</b><span> ball</span></div></header>
+<section class="game">
+<div class="scene"><canvas id="world" width="480" height="240" aria-label="Tarixiy hudud bo‘ylab yurish o‘yini"></canvas>
+<div class="hud"><div><small id="chapter"></small><strong id="mission"></strong></div></div><span id="level"></span>
+<div class="controls"><div><button data-key="left" aria-label="Chapga">◀</button><button data-key="right" aria-label="O‘ngga">▶</button></div><div><button data-key="jump" aria-label="Sakrash">↑</button><button id="interact" class="gold">E</button></div></div>
+</div>
+<div class="gamebar"><div><small>JORIY VAZIFA</small><p id="taskHint">Tarixiy belgiga boring va mavzuni o‘rganing.</p></div><button id="warpBtn"><svg><use href="#portal"/></svg> Teleport</button></div>
+</section>
+<nav><button data-panel="map"><svg><use href="#map"/></svg> Xarita</button><button data-panel="cities"><svg><use href="#city"/></svg> Shaharlar</button><button data-panel="hero"><svg><use href="#hero"/></svg> Qahramon</button><button data-panel="clan"><svg><use href="#clan"/></svg> Klan</button></nav>
+<section id="panel"></section><p class="hint">← → yoki A/D · yurish &nbsp; Space · sakrash &nbsp; E · o‘rganish yoki teleport</p><footer>Tarix Sayohatchisi · tarixiy sarguzasht</footer></main>
+<dialog id="modal"><div id="modalBody"></div></dialog><div id="warp" role="status" aria-live="polite"><div>✦</div><span>Teleportatsiya</span></div>
+<script src="rpg-scene.js"></script><script src="rpg.js"></script></body></html>

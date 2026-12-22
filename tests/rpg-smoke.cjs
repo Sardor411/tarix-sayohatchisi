@@ -1,0 +1,22 @@
+const fs=require("fs"),vm=require("vm"),assert=require("assert");
+const c=new Proxy({}, {get:(o,k)=>o[k]||(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
+const els=new Map(),timers=[];
+class E{constructor(id){this.id=id;this.dataset={};this.classList={toggle(){},add(){},remove(){}};this.open=false;this.width=480;this.height=240;this.listeners={}}set innerHTML(s){this.html=s;for(let m of s.matchAll(/id="([^"]+)"/g))if(!els.has(m[1]))els.set(m[1],new E(m[1]))}get innerHTML(){return this.html||""}getContext(){return c}querySelectorAll(){return []}addEventListener(k,f){this.listeners[k]=f}showModal(){this.open=true}close(){this.open=false;this.listeners.close?.()}scrollIntoView(){}}
+for(let id of ["world","score","chapter","mission","level","modal","modalBody","panel","interact","warp","warpBtn","taskHint"])els.set(id,new E(id));
+let doc={getElementById(id){if(!els.has(id))els.set(id,new E(id));return els.get(id)},querySelectorAll(){return []},querySelector(){return new E()},addEventListener(){}};
+let next;let box={document:doc,window:{addEventListener(){}},localStorage:{getItem(){return null},setItem(){}},requestAnimationFrame(fn){next=fn},setTimeout(fn){timers.push(fn)},Image:class{constructor(){this.complete=false}},console,URL,Math};
+vm.createContext(box);
+for(let f of ["web/rpg-scene.js","web/rpg.js"])vm.runInContext(fs.readFileSync(f,"utf8"),box);
+next();vm.runInContext("requestWarp()",box);
+assert.equal(vm.runInContext("autoWalk",box),false);
+vm.runInContext("lesson();lessonPage(1);question(0);question(1);question(2);finish()",box);
+assert.equal(vm.runInContext("save.done",box),1);
+vm.runInContext("closeModal();requestWarp()",box);
+for(let i=0;i<400;i++)next();
+assert.equal(vm.runInContext("warping",box),true);
+while(timers.length)timers.shift()();
+assert.equal(vm.runInContext("current",box),1);
+assert.equal(vm.runInContext("warping",box),false);
+vm.runInContext("requestWarp()",box);
+assert.equal(vm.runInContext("autoWalk",box),false);
+console.log("Progression and teleport checks passed");
