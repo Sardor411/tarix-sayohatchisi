@@ -6,6 +6,11 @@ const npcPics=["historian","archivist","curator"].map(name=>{
 });
 function npcProgress(){
  if(current<save.done)return 3;
+ save.reading=save.reading||{};
+ return Math.max(0,Math.min(3,Number(save.reading[current])||0));
+}
+function quizProgress(){
+ if(current<save.done)return 3;
  save.studies=save.studies||{};
  if(save.studies[current]===undefined){
   // Preserve checkpoints from the earlier version of the game.
@@ -24,24 +29,38 @@ function visitNpc(index=npcProgress()){
  if(modalOpen||warping||index<0||index>2)return;
  if(current>=save.done&&index>npcProgress()){fightHint("Avval oldingi NPC bilan suhbatlashing.");return}
  autoWalk=false;
- let e=track.entries[current];
- let intro=["Avval mavzuning asosiy jihatini tushuntiraman.","Endi mavzuning davomini ko‘rib chiqamiz.","Keling, mavzuni birgalikda umumlashtiramiz."][index];
- let html='<div class="npc-speaker"><img src="npc-'+["historian","archivist","curator"][index]+'-v2.png" alt=""><div><small>NPC · '+(index+1)+'/3</small><h2>'+esc(npcRoles[index])+'</h2></div></div><h3>'+esc(e.title)+'</h3><div class="npc-speech"><p>'+esc(intro)+'</p><p>“'+esc(lessonSpeech(e,index))+'”</p></div><div class="actions"><button id="npcQuiz" class="gold">'+(current<save.done||index<npcProgress()?'Yopish':'Topshiriqqa o‘tish')+'</button><button id="cancel">Orqaga</button></div>';
+ let e=track.entries[current],page=guidePages(e,track,current)[index];
+ let review=current<save.done||index<npcProgress();
+ let html='<div class="npc-speaker"><img src="npc-'+["historian","archivist","curator"][index]+'-v2.png" alt=""><div><small>TUSHUNTIRISH · '+(index+1)+'/3</small><h2>'+esc(npcRoles[index])+'</h2></div></div><h3>'+esc(e.title)+'</h3><div class="npc-speech"><b>'+esc(page.heading)+'</b><p>“'+esc(page.text)+'”</p></div>'+guideVisual(e,track,current)+'<div class="actions"><button id="npcNext" class="gold">'+(review?'Yopish':index===2?'Tushuntirishni yakunlash':'Keyingi tushuntirish')+'</button><button id="cancel">Orqaga</button></div>';
  openModal(html);
- $("npcQuiz").onclick=()=>current<save.done||index<npcProgress()?closeModal():question(index);
+ $("npcNext").onclick=()=>review?closeModal():completeReading(index);
  $("cancel").onclick=closeModal;
 }
-function completeStudy(i){
+function completeReading(i){
  if(current!==save.done||i!==npcProgress())return;
+ save.reading[current]=i+1;persist();
+ if(i===2){
+  $("modalBody").innerHTML='<small>DARS TUGADI</small><h2>Mavzu tushuntirildi</h2><p>Endi uchta topshiriq orqali bilimlaringizni tekshiring.</p><button id="startQuiz" class="gold">Topshiriqlarni boshlash</button><button id="cancel">Yopish</button>';
+  $("startQuiz").onclick=()=>{question(quizProgress())};
+  $("cancel").onclick=closeModal;return;
+ }
+ closeModal();goToNpc();
+}
+function startQuiz(){
+ if(modalOpen||warping||npcProgress()<3||current!==save.done)return;
+ openModal("");question(quizProgress());
+}
+function completeStudy(i){
+ if(current!==save.done||npcProgress()<3||i!==quizProgress())return;
  save.studies[current]=i+1;
  if(i===2){finish();return}
  persist();
- $("modalBody").innerHTML='<small>TOPSHIRIQ BAJARILDI</small><h2>Keyingi NPC bilan suhbatlashing</h2><p>'+(i+1)+' / 3 suhbat yakunlandi.</p><button id="studyDone" class="gold">O‘yinga qaytish</button>';
- $("studyDone").onclick=()=>{closeModal();goToNpc()};
+ $("modalBody").innerHTML='<small>TOPSHIRIQ BAJARILDI</small><h2>Keyingi topshiriq</h2><p>'+(i+1)+' / 3 topshiriq yakunlandi.</p><button id="studyDone" class="gold">Davom etish</button>';
+ $("studyDone").onclick=()=>question(i+1);
 }
 function goToNpc(){
  if(modalOpen||warping)return;
- if(npcProgress()>=3){requestWarp();return}
+ if(npcProgress()>=3){if(current<save.done)requestWarp();else startQuiz();return}
  walkTarget=npcPositions[npcProgress()];autoWalk=true;
 }
 function fightHint(message){$("taskHint").textContent=message}

@@ -6,7 +6,7 @@ Telegram Mini App uchun original yonlama piksel RPG prototipi.
 
 - Klaviaturada A/D yoki strelkalar bilan yuring, Space bilan sakrang.
 - Tarixchi, arxivchi va muzeyshunos bilan E tugmasi orqali suhbatlashing. Telefonda NPC ustiga yoki «Keyingi NPC» tugmasiga bosing.
-- Har bir suhbatdan keyin topshiriqni bajaring. Uch suhbat tugagach daraja oshadi va 30 ball beriladi.
+- Uchala NPC mavzuni tushuntiradi. Ko‘rgazmali sxemalarni ko‘rib chiqqach topshiriqlar ochiladi. Uch topshiriq tugagach daraja oshadi va 30 ball beriladi.
 - Missiya yakunida shahar ochiladi, uning binosi maketi kolleksiyaga qo‘shiladi. Keyingi shaharga teleport orqali o‘ting.
 - Tarixiy binolar uslubiy tasvirlangan. Joy nomi mos kelmagan mavzular uchun virtual ko‘rgazma zali yaratiladi.
 - 5–11-sinflar uchun 12 ta alohida yo‘nalish va taqvim reja bo‘yicha 392 ta mavzu bloki mavjud. Sinf va fan menyusidan yo‘nalishni tanlang.

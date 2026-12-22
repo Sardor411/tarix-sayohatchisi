@@ -48,6 +48,23 @@ a { color:#9bf4f5 }
  border-left:3px solid #ffda83; border-radius:5px;
 }
 .npc-speech p { margin:5px 0; line-height:1.55 }
+.guide-visual {
+ display:flex; align-items:stretch; gap:5px; margin:12px 0;
+ background:#142331; padding:9px; border:1px solid #526c80; border-radius:6px;
+}
+.guide-tile {
+ flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;
+ background:#294357; border-bottom:3px solid #ffda83; padding:7px;
+ color:#fff8e9; border-radius:3px;
+ animation:guide-appear .35s both; animation-delay:calc(var(--step)*.16s);
+}
+.guide-tile svg { width:28px; height:28px; align-self:center }
+.guide-tile b { font-size:12px; overflow-wrap:anywhere }
+.guide-visual i { align-self:center; font-style:normal; color:#ffda83 }
+@keyframes guide-appear {
+ from { opacity:0; transform:translateY(5px) }
+ to { opacity:1; transform:translateY(0) }
+}
 .hud,#level,.controls { z-index:3 }
 @media(max-width:480px) {
  .hud small { font-size:9px; letter-spacing:0 }

@@ -16,10 +16,11 @@ function refresh(){
  let t=topics[current],s=npcProgress(),ready=current<save.done&&current<topics.length-1;
  $("score").textContent=save.score;$("chapter").textContent=t[0]+"-SINF · "+track.subject.toUpperCase()+" · "+planLabel(current);
  $("mission").textContent=t[1];$("level").textContent="Daraja "+(1+save.done);$("warpBtn").disabled=!ready;
- $("npcBtn").disabled=s>=3;
+ $("npcBtn").disabled=s>=3&&current<save.done;
+ $("npcBtn").textContent=s>=3&&current===save.done?"Topshiriqlar":"Keyingi NPC";
  $("taskHint").textContent=ready?"Missiya yakunlandi. Teleport orqali keyingi shaharga o‘ting.":
  current<save.done?"Shahar yakunlangan.":
- s>=3?"Maket kolleksiyaga qo‘shildi.":"Suhbat "+(s+1)+"/3 · "+npcRoles[s]+" bilan suhbatlashing.";
+ s>=3?"Tushuntirish yakunlandi. Topshiriqlarni boshlang.":"Tushuntirish "+(s+1)+"/3 · "+npcRoles[s]+" bilan suhbatlashing.";
 }
 function rect(c,a,b,w,h){ctx.fillStyle=c;ctx.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h))}
 function seed(n){let a=Math.sin(n*127.1+311.7)*43758.5453;return a-Math.floor(a)}
@@ -59,6 +60,7 @@ function interact(){
  let nearby=npcPositions.findIndex(p=>Math.abs(x-p)<34);
  if(nearby>=0){visitNpc(nearby);return}
  if(npcProgress()<3){goToNpc();return}
+ if(current===save.done){startQuiz();return}
  fightHint("Keyingi shaharga teleport orqali o‘ting.");
 }
 $("interact").addEventListener("click",interact);
