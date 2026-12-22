@@ -1,0 +1,32 @@
+:root {
+ --text:#fff8e9;
+ --muted:#c8d8e5;
+ --gold:#ffda83;
+ --line:#526c80;
+ --cyan:#80f0f5;
+}
+body { font-size:17px; color:var(--text) }
+small,.hint,footer { color:var(--muted) }
+small { font-size:12px; letter-spacing:.08em }
+.hud {
+ background:#101c28;
+ border-color:#d9bb7d;
+ color:#fff8e9;
+ box-shadow:0 2px 0 #101721;
+}
+.hud small { color:#ffda83; font-size:12px }
+.hud strong { color:#fff8e9; font-size:clamp(13px,2.2vw,21px) }
+#level,.score { background:#152332; color:#ffe09a; border-color:#d0aa64 }
+.gamebar p { font-size:16px; font-weight:600; color:#fff8e9 }
+.card p,.card small { color:#d4e2ed }
+.card h3,dialog h2,#panel h2 { color:#ffe09a }
+.card,dialog,#panel { background:#1b2b3a }
+button { background:#293e50; border-color:#607b90; color:#fff8e9 }
+dialog p, .answers button { color:#fff8e9; line-height:1.55 }
+dialog canvas { max-width:240px; margin:8px auto; border:1px solid #526c80; border-radius:6px }
+a { color:#9bf4f5 }
+@media(max-width:480px) {
+ .hud small { font-size:9px; letter-spacing:0 }
+ .hud strong { font-size:12px }
+ .gamebar p { font-size:15px }
+}
