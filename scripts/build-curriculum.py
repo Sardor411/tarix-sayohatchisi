@@ -76,6 +76,14 @@ def locate(plan,pages):
  return matches
 def main():
  tracks=[]
+ extra={}
+ key=None
+ for line in (Path(__file__).parent/"lesson-notes.txt").read_text(encoding="utf-8-sig").splitlines():
+  if "|" not in line:
+   if line.strip():key=line.strip()
+  else:
+   number,note=line.split("|",1)
+   extra[(key,int(number))]=note
  notes=[line.split("|",1) for line in (Path(__file__).parent/"topic-notes.txt").read_text(encoding="utf-8-sig").splitlines() if "|" in line]
  for f in sorted(root.glob("www.idum*"),key=lambda x:(int(re.search(r"__(\d+)",x.name)[1]),x.name)):
   g=int(re.search(r"__(\d+)",f.name)[1]);subject="O‘zbekiston tarixi" if "ozbekiston" in f.name else "Jahon tarixi" if "jahon" in f.name else "Tarixdan hikoyalar" if g==5 else "Qadimgi dunyo tarixi"
@@ -93,9 +101,13 @@ def main():
     txt=" ".join(pages[idx:min(idx+3,nxt)])
    dates,names=cues(txt,title)
    note=next((v for k,v in sorted(notes,key=lambda x:-len(norm(x[0]))) if norm(k) in norm(title)),"")
+   note=note or extra.get((slug,j),"")
+   if not note:raise ValueError(f"Missing lesson note: {slug} {j} {title}")
    entries.append({**item,"note":note,"page":idx+1 if idx is not None else None,"match":match[1] if match else None,"dates":dates,"names":names})
   tracks.append({"id":slug,"grade":g,"subject":subject,"bookUrl":("https://www.uzedu.online/books/731/731-dc9dc.pdf" if g==6 else "https://www.edutarix.uz/darsliklar/pdf/8-uzb.pdf" if pdfname=="8-alternate.pdf" else "https://www.edutarix.uz/darsliklar/pdf/9-jahon.pdf" if pdfname=="9-alternate.pdf" else meta["pdf"]),"bookPage":meta["url"],"planUrl":"https://idum.uz/wp-content/uploads/yillik-ish-reja/tarix/"+f.name,"entries":entries})
   print(slug,len(entries),"matched",sum(m is not None for m in matches),flush=True)
  tracks.sort(key=lambda t:(t["grade"],t["subject"]))
+ for track in tracks:
+  for field in ("bookUrl","bookPage","planUrl"):track.pop(field,None)
  out.write_text("const CURRICULUM = "+json.dumps(tracks,ensure_ascii=False,separators=(",",":"))+";\n",encoding="utf-8")
 if __name__=="__main__":main()

@@ -65,29 +65,23 @@ $("interact").addEventListener("click",interact);
 function planLabel(i){
  let e=track.entries[i],ls=e.lessons;return (e.period?e.period+" · ":"")+(ls.length===1?ls[0]:ls[0]+"–"+ls[ls.length-1])+"-dars";
 }
-function sourceLink(i){
- let e=track.entries[i],url=track.bookUrl+(e.page?"#page="+e.page:"");
- return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Darslik'+(e.page?' · taxminiy PDF '+e.page+'-sahifa':' · mundarijadan toping')+'</a>';
-}
+let quizVocabulary=null;
 function makeQuestion(i){
- let e=track.entries[current],others=track.entries.filter((v,k)=>k!==current);
- const unique=a=>[...new Set(a.filter(Boolean))];
- let prompt,answer,wrong=[];
- if(i===0&&e.note){
-  prompt="Ushbu izoh qaysi mavzuga tegishli? "+e.note;answer=e.title;wrong=unique(others.filter(v=>v.note!==e.note).map(v=>v.title));
- }else if(i===1&&e.dates.length){
-  let year=v=>(v.match(/\d{3,4}/)||[""])[0];answer=e.dates[0];let own=new Set(e.dates.map(year));
-  wrong=unique([...others.flatMap(v=>v.dates), "1206-yil","1492-yil","1789-yil","1914-yil","1991-yil"]).filter(v=>!own.has(year(v)));
-  prompt="Darslikning shu bo‘limida qaysi sana uchraydi?";
- }else if(i===2&&e.names.length){
-  answer=e.names[0];let own=new Set(e.names);
-  wrong=unique(others.flatMap(v=>v.names)).filter(v=>!own.has(v));prompt="Ushbu mavzu sahifalarida qaysi nom uchraydi?";
- }else{
-  let target=i===2?(current+1)%track.entries.length:current;
-  let v=track.entries[target];answer=v.title;wrong=unique(track.entries.filter((_,k)=>k!==target).map(z=>z.title));
-  prompt=(i===2?'Keyingi mavzuni toping. ':'Ish rejasidagi mavzuni toping. ')+planLabel(target);
- }
- let choices=[answer,...wrong.filter(v=>v!==answer).slice(0,2)];
+ let e=track.entries[current],speech=lessonSpeech(e,i);
+ const words=s=>[...s.matchAll(/[\p{L}\p{N}]+(?:[‘’ʻ'][\p{L}\p{N}]+)*/gu)];
+ const lower=s=>s.toLocaleLowerCase("uz");
+ const stop=new Set(["uchun","bilan","hamda","orqali","uning","edi","bo‘lib","kabi","esa","yoki","qadar","keyin","davrida","haqida","asosiy","muhim"]);
+ let eligible=words(speech).filter(m=>(m[0].length>=5||/^\d{3,}$/.test(m[0]))&&!stop.has(lower(m[0])));
+ if(!eligible.length)eligible=words(speech);
+ let picked=eligible[(current+i*2)%eligible.length],answer=picked[0];
+ let prompt="NPC aytgan gapdagi bo‘sh joyni to‘ldiring. "+speech.slice(0,picked.index)+"_____"+speech.slice(picked.index+answer.length);
+ let own=new Set(words(e.note).map(m=>lower(m[0])));
+ if(!quizVocabulary)quizVocabulary=[...new Set(track.entries.flatMap(v=>words(v.note).map(m=>m[0])).concat(["1206","1492","1789","1914","1991","manbalar","xaritalar","shaharlar","davlatlar"]))];
+ let pool=quizVocabulary.filter(v=>v.length>=4&&!own.has(lower(v))&&/^\d+$/.test(v)===/^\d+$/.test(answer));
+ pool.sort((a,b)=>Math.abs(a.length-answer.length)-Math.abs(b.length-answer.length));
+ let wrong=pool.slice((current+i)%Math.min(12,pool.length),(current+i)%Math.min(12,pool.length)+2);
+ if(wrong.length<2)wrong=[...wrong,...pool.filter(v=>!wrong.includes(v))].slice(0,2);
+ let choices=[answer,...wrong];
  // Stable rotation varies the correct position across topics and stages.
  let shift=(current+i)%choices.length;choices=choices.slice(shift).concat(choices.slice(0,shift));
  return {prompt,choices,correct:choices.indexOf(answer)};
@@ -120,7 +114,7 @@ function island(c,x,y,w,h,n){c.fillStyle="#514f4b";for(let j=0;j<h;j++){let a=Ma
 function art(el,idx,map=false){let c=el.getContext("2d");c.imageSmoothingEnabled=false;let w=el.width,h=el.height;let pic=scenePics[sceneForTopic(idx)];if(!map&&pic.complete&&pic.naturalWidth){c.drawImage(pic,0,0,w,h);return}c.fillStyle="#315f72";c.fillRect(0,0,w,h);for(let i=0;i<75;i++){c.fillStyle=i%2?"#447b86":"#558991";c.fillRect(Math.round(seed(i+idx)*w),Math.round(seed(i+88)*h),5,1)}if(map){for(let j=0;j<7;j++){island(c,8+j*(w-22)/7,30+(j%2)*20,(w-30)/7*.9,13,j)}}else island(c,12,h*.56,w-24,h*.34,idx)}
 function panel(name){document.querySelectorAll("[data-panel]").forEach(b=>b.classList.toggle("active",b.dataset.panel===name));let p=$("panel");
 if(name==="map"){
- p.innerHTML='<h2>'+track.grade+'-sinf · '+esc(track.subject)+'</h2><p class="hint">Yillik ish rejasi tartibi · '+save.done+' / '+topics.length+' mavzu</p><canvas id="mapArt" width="420" height="75"></canvas><p><a href="'+esc(track.planUrl)+'" target="_blank" rel="noopener noreferrer">Yillik taqvim reja</a> · '+sourceLink(current)+'</p><div class="cards">'+track.entries.map((e,i)=>'<article class="card '+(i>save.done?'locked':'')+'"><small>'+esc(planLabel(i))+'</small><h3>'+esc(e.title)+'</h3><p>'+(i<save.done?'✓ Yakunlangan':i===save.done?'Joriy mavzu':'🔒 Qulflangan')+'</p><button data-go="'+i+'" '+(i>save.done?'disabled':'')+'>Tanlash</button></article>').join("")+'</div>';
+ p.innerHTML='<h2>'+track.grade+'-sinf · '+esc(track.subject)+'</h2><p class="hint">Yillik ish rejasi tartibi · '+save.done+' / '+topics.length+' mavzu</p><canvas id="mapArt" width="420" height="75"></canvas><div class="cards">'+track.entries.map((e,i)=>'<article class="card '+(i>save.done?'locked':'')+'"><small>'+esc(planLabel(i))+'</small><h3>'+esc(e.title)+'</h3><p>'+(i<save.done?'✓ Yakunlangan':i===save.done?'Joriy mavzu':'🔒 Qulflangan')+'</p><button data-go="'+i+'" '+(i>save.done?'disabled':'')+'>Tanlash</button></article>').join("")+'</div>';
  art($("mapArt"),0,true);
 }
 if(name==="cities"){

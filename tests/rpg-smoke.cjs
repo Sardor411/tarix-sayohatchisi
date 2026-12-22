@@ -30,10 +30,13 @@ assert.equal(run("npcProgress()"),0);
 run("requestWarp()");assert.equal(run("autoWalk"),false);
 for(let i=0;i<run("topics.length");i++){
  run("current="+i);
+ assert(run("track.entries[current].note.length")>15);
  for(let j=0;j<3;j++){
+  assert(run("lessonSpeech(track.entries[current],"+j+").length")>0);
   let q=run("makeQuestion("+j+")");
   assert(q.choices.length>=2);assert(q.correct>=0&&q.correct<q.choices.length);
+  assert(q.prompt.includes("_____"));
   assert.equal(new Set(q.choices).size,q.choices.length);
  }
 }
-console.log("NPC lessons, missions, collection and teleport checks passed");
+console.log("In-game NPC lessons, questions, collection and teleport checks passed");

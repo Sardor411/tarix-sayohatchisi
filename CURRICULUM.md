@@ -15,6 +15,6 @@ Yillik taqvim rejalaridagi darslar tartibi saqlandi. Bir xil ketma-ket dars noml
 - **11-sinf · Jahon tarixi** — [Taqvim reja](https://idum.uz/wp-content/uploads/yillik-ish-reja/tarix/www.idum.uz__11_sinf_jahon_tarixi_yillik_BSB_va_CHSB.xlsx) · [Darslik](https://api.infoedu.uz/wp-content/uploads/2026/01/jahon_tarixi_11_uzb.pdf)
 - **11-sinf · O‘zbekiston tarixi** — [Taqvim reja](https://idum.uz/wp-content/uploads/yillik-ish-reja/tarix/www.idum.uz__11_sinf_ozbekiston_tarixi_yillik_BSB_va_CHSB.xlsx) · [Darslik](https://api.infoedu.uz/wp-content/uploads/2026/01/ozbekiston_tarixi_11_uzb.pdf)
 
-Qisqa izohlar tahririy o‘quv izohlaridir. Sana va nomlar moslashtirilgan PDF sahifalaridan ajratildi. Sahifa mosligi avtomatik taxmin qilingan. Moslik topilmagan joylarda darslikning o‘zi ulanadi. Reja va darslik nashrlari ayrim joylarda farq qilishi mumkin. Bunday mavzularni darslik bilan qo‘lda solishtirish zarur.
+O‘yindagi 392 ta qisqa izoh tahririy o‘quv matnlaridir. NPC’lar shu izohlarni o‘yin ichida aytadi. Savollar izoh matnidan tuziladi. Ushbu fayldagi havolalar loyiha manbalarini tekshirish uchun saqlangan. Reja va darslik nashrlari ayrim joylarda farq qilishi mumkin, shu sababli matnlarni o‘qituvchi bilan solishtirish tavsiya etiladi.
 
 Dastlabki namunadagi ballar yangi yo‘nalishlarga ko‘chirilmaydi. Har bir sinf va fan alohida saqlanadi.

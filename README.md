@@ -10,7 +10,7 @@ Telegram Mini App uchun original yonlama piksel RPG prototipi.
 - Missiya yakunida shahar ochiladi, uning binosi maketi kolleksiyaga qo‘shiladi. Keyingi shaharga teleport orqali o‘ting.
 - Tarixiy binolar uslubiy tasvirlangan. Joy nomi mos kelmagan mavzular uchun virtual ko‘rgazma zali yaratiladi.
 - 5–11-sinflar uchun 12 ta alohida yo‘nalish va taqvim reja bo‘yicha 392 ta mavzu bloki mavjud. Sinf va fan menyusidan yo‘nalishni tanlang.
-- Har yo‘nalishning rivoji alohida saqlanadi. Darslik va taqvim reja havolalari [O‘quv yo‘nalishlari](CURRICULUM.md) faylida berilgan. Ayrim mavzularda qisqa izoh o‘rniga darslik havolasi mavjud. PDF sahifalari avtomatik moslashtirilgan va tekshirish talab qiladi.
+- Har yo‘nalishning rivoji alohida saqlanadi. NPC’lar mavzuni o‘yin ichida tushuntiradi va topshiriqlar shu izohlarga tayanadi. O‘yinda darslikni ochish havolalari yo‘q. Manbalar [O‘quv yo‘nalishlari](CURRICULUM.md) faylida saqlanadi.
 - Avatar fotosi va o‘yin rivoji qurilmada saqlanadi. Klan reytingi mahalliy namuna. Umumiy reyting uchun server kerak.
 
 ## Tekshirish

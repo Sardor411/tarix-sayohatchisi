@@ -37,6 +37,17 @@ a { color:#9bf4f5 }
 .npc-label.active { border-color:#ffdb79; color:#ffe298; background:#232013 }
 .npc-label.active::before { content:"◆ "; font-size:10px }
 .npc-label.complete { border-color:#7ddba9; color:#b8ffd6 }
+.npc-speaker { display:flex; align-items:center; gap:12px; margin-bottom:12px }
+.npc-speaker img {
+ width:42px; height:64px; object-fit:contain; image-rendering:pixelated;
+ background:#293e50; border:1px solid #607b90; border-radius:5px;
+}
+.npc-speaker h2 { margin:0; color:#ffe09a }
+.npc-speech {
+ margin:12px 0; padding:10px 14px; background:#101c29;
+ border-left:3px solid #ffda83; border-radius:5px;
+}
+.npc-speech p { margin:5px 0; line-height:1.55 }
 .hud,#level,.controls { z-index:3 }
 @media(max-width:480px) {
  .hud small { font-size:9px; letter-spacing:0 }

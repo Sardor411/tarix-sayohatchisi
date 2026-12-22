@@ -14,15 +14,19 @@ function npcProgress(){
  }
  return save.studies[current];
 }
+function lessonSpeech(entry,index){
+ let sentences=entry.note.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map(s=>s.trim()).filter(Boolean)||[entry.note];
+ if(index===0)return sentences[0];
+ if(index===1)return sentences[1]||sentences[0];
+ return sentences.join(" ");
+}
 function visitNpc(index=npcProgress()){
  if(modalOpen||warping||index<0||index>2)return;
  if(current>=save.done&&index>npcProgress()){fightHint("Avval oldingi NPC bilan suhbatlashing.");return}
  autoWalk=false;
  let e=track.entries[current];
- let focus=["Asosiy voqeani eslab qoling.",
-  e.dates.length?"Sanalar: "+e.dates.join(", "):"Voqealarning sababi va oqibatini ajrating.",
-  e.names.length?"Shaxs va joylar: "+e.names.join(", "):"Asosiy tushunchalarni o‘z so‘zingiz bilan izohlang."][index];
- let html='<small>NPC · '+esc(npcRoles[index])+'</small><h2>'+esc(e.title)+'</h2><p>'+esc(e.note||"Darslikdan mavzuning asosiy voqealari va tushunchalarini toping.")+'</p><p>'+esc(focus)+'</p><p>'+sourceLink(current)+'</p><div class="actions"><button id="npcQuiz" class="gold">'+(current<save.done||index<npcProgress()?'Yopish':'Topshiriqqa o‘tish')+'</button><button id="cancel">Orqaga</button></div>';
+ let intro=["Avval mavzuning asosiy jihatini tushuntiraman.","Endi mavzuning davomini ko‘rib chiqamiz.","Keling, mavzuni birgalikda umumlashtiramiz."][index];
+ let html='<div class="npc-speaker"><img src="npc-'+["historian","archivist","curator"][index]+'-v2.png" alt=""><div><small>NPC · '+(index+1)+'/3</small><h2>'+esc(npcRoles[index])+'</h2></div></div><h3>'+esc(e.title)+'</h3><div class="npc-speech"><p>'+esc(intro)+'</p><p>“'+esc(lessonSpeech(e,index))+'”</p></div><div class="actions"><button id="npcQuiz" class="gold">'+(current<save.done||index<npcProgress()?'Yopish':'Topshiriqqa o‘tish')+'</button><button id="cancel">Orqaga</button></div>';
  openModal(html);
  $("npcQuiz").onclick=()=>current<save.done||index<npcProgress()?closeModal():question(index);
  $("cancel").onclick=closeModal;
