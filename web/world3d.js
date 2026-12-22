@@ -1,16 +1,38 @@
 import * as T from "./vendor/three.module.min.js";
-import {makeSceneKit} from "./world3d-scene.js";
+import {makeSceneKit,districts} from "./world3d-scene.js?v=2";
 
 const canvas=document.getElementById("world3d"),sceneEl=canvas.closest(".scene");
 const mode=document.getElementById("worldMode"),hint=document.getElementById("worldModeHint");
 const labels=document.getElementById("world3dLabels"),controls=document.getElementById("world3dControls");
 const action=document.getElementById("world3dAction"),bridge=window.historyWorldBridge;
-const positions=[[-10,-3],[0,-13],[11,-3]],portalPos=[0,-25];
+const localNpcs=[[-10,-3],[0,-13],[11,-3]];
+let positions=[],portalPos=[0,-25],district=0,route=[];
+const compass=document.getElementById("worldCompass"),mapCtx=compass.getContext("2d");
+const locationTag=document.getElementById("worldLocation");
+const districtNames=["Tarixiy maydon","Ko‘l bo‘yi","Gulzor","Tog‘ yo‘li"];
+const walkButton=document.getElementById("walkNext");
 const held=new Set(),labelButtons=[];
 let renderer,scene,camera,kit,hero,npcs=[],portal,loadedKey="",photo="",target=null;
 let yaw=.12,pitch=.36,distance=8,heading=Math.PI,hx=0,hz=21,active=false;
 let last=0,frames=0,drag=null;
 const vector=new T.Vector3(),desired=new T.Vector3(),look=new T.Vector3();
+function locateDistrict(index){
+ district=index%4;let [cx,cz]=districts[district];
+ positions=localNpcs.map(([x,z])=>[cx+x,cz+z]);portalPos=[cx,cz-25];
+ return [cx,cz];
+}
+function placeDistrict(){
+ npcs.forEach((npc,i)=>{let [x,z]=positions[i];npc.root.position.set(x,kit.ground(x,z),z)});
+ portal.root.position.set(portalPos[0],kit.ground(...portalPos),portalPos[1]);
+}
+function walkToNext(){
+ let s=bridge.state();if(!active||s.modal||s.warping||!s.portalReady)return;
+ let [cx,cz]=districts[district],next=(district+1)%4,[nx,nz]=districts[next];
+ const links=[[[18,4],[38,8],[55,6]],[[76,-20],[76,-42]],[[49,-73],[28,-74]],[[-8,-51],[-10,-35]]];
+ // Follow the connected roads to the next district's entrance.
+ route=[[cx,cz],...links[district],[nx,nz],[nx,nz+21]];
+ target=null;
+}
 
 function disposeScene() {
  if(!scene)return;
@@ -29,13 +51,15 @@ function rebuild(s) {
  disposeScene();scene=new T.Scene();kit=makeSceneKit(T);
  kit.createLandscape(scene,s);
  hero=kit.character(3,s.photo);scene.add(hero.root);
+ locateDistrict(s.current);
  npcs=positions.map(([x,z],i)=>{
   let npc=kit.character(i);npc.root.position.set(x,kit.ground(x,z),z);scene.add(npc.root);return npc;
  });
  portal=kit.portal();portal.root.position.set(portalPos[0],kit.ground(...portalPos),portalPos[1]);scene.add(portal.root);
  loadedKey=s.track+":"+s.current;photo=s.photo||"";
- hx=0;hz=21;heading=Math.PI;yaw=.12;pitch=.36;distance=8;target=null;held.clear();
- camera.position.set(0,4,29);look.set(0,1.25,21);
+ let [cx,cz]=districts[district];
+ hx=cx;hz=cz+21;heading=Math.PI;yaw=.12;pitch=.36;distance=8;target=null;route=[];held.clear();
+ camera.position.set(hx,4,hz+8);look.set(hx,1.25,hz);
  if(renderer)renderer.shadowMap.needsUpdate=true;
 }
 function resize() {
@@ -50,6 +74,7 @@ function setMode(on) {
  active=!!on;world.active=active;
  sceneEl.classList.toggle("world3d-ready",active);
  canvas.hidden=!active;labels.hidden=!active;controls.hidden=!active;
+ compass.hidden=!active;locationTag.hidden=!active;walkButton.hidden=true;route=[];
  mode.textContent=active?"2D rejimga o‘tish":"3D dunyoga o‘tish";
  hint.textContent=active?"WASD · yurish · sudrab kamera · E · suhbat":"2D xarita va boshqaruv";
  target=null;held.clear();drag=null;
@@ -61,11 +86,12 @@ function approachNpc(i) {
  let s=bridge.state();if(s.modal||s.warping)return;
  if(i<0||i>2)return;
  if(s.current>=s.done&&i>s.progress){bridge.hint("Avval oldingi NPC bilan suhbatlashing.");return}
- const [x,z]=positions[i];
+ route=[];const [x,z]=positions[i];
  target={x,z:z+1.6,kind:"npc",index:i};
 }
 function approachPortal() {
  if(!active||!bridge.state().portalReady)return;
+ route=[];
  target={x:portalPos[0],z:portalPos[1]+1.5,kind:"portal"};
 }
 function interact() {
@@ -78,7 +104,7 @@ function interact() {
  else if(s.current===s.done)bridge.quiz();
  else if(s.portalReady)approachPortal();
 }
-const world={active:false,approachNpc,approachPortal,interact};
+const world={active:false,approachNpc,approachPortal,interact,walkNext:walkToNext};
 window.historyWorld=world;
 
 for(let i=0;i<3;i++){
@@ -96,18 +122,36 @@ function project(el,x,y,z,enabled) {
 }
 function update(dt,t) {
  const s=bridge.state();
- if(loadedKey!==s.track+":"+s.current)rebuild(s);
+ if(loadedKey!==s.track+":"+s.current){
+  if(!loadedKey.startsWith(s.track+":"))rebuild(s);
+  else {
+   let [cx,cz]=locateDistrict(s.current);placeDistrict();
+   if(Math.hypot(hx-cx,hz-cz-21)>5){hx=cx;hz=cz+21;camera.position.set(hx,4,hz+8);look.set(hx,1.25,hz)}
+   loadedKey=s.track+":"+s.current;route=[];target=null;
+  }
+ }
  if(photo!==(s.photo||"")){
   scene.remove(hero.root);hero=kit.character(3,s.photo);scene.add(hero.root);photo=s.photo||"";
  }
  let moving=false,dx=0,dz=0;
- if(s.modal||s.warping){held.clear();target=null}
+ walkButton.hidden=!s.portalReady||s.modal||s.warping;
+ if(s.modal||s.warping){held.clear();target=null;route=[]}
  else {
+  if(s.portalReady){
+   let [nx,nz]=districts[(district+1)%4];
+   if(Math.hypot(hx-nx,hz-(nz+21))<2.2){route=[];target=null;bridge.walkNext();return}
+  }
   let forward=(held.has("forward")?1:0)-(held.has("back")?1:0);
   let right=(held.has("right")?1:0)-(held.has("left")?1:0);
   if(forward||right){
-   target=null;dx=right*Math.cos(yaw)-forward*Math.sin(yaw);
+   target=null;route=[];dx=right*Math.cos(yaw)-forward*Math.sin(yaw);
    dz=-right*Math.sin(yaw)-forward*Math.cos(yaw);
+  }else if(route.length){
+   let [rx,rz]=route[0];dx=rx-hx;dz=rz-hz;
+   if(Math.hypot(dx,dz)<.6){
+    route.shift();dx=dz=0;
+    if(!route.length)bridge.walkNext();
+   }
   }else if(target){
    dx=target.x-hx;dz=target.z-hz;
    if(Math.hypot(dx,dz)<.55){
@@ -118,11 +162,24 @@ function update(dt,t) {
   let len=Math.hypot(dx,dz);
   if(len>.001){
    let speed=dt*(held.has("run")?8:5.1),step=Math.min(speed,target?len:Infinity);
-   hx=Math.max(-27,Math.min(27,hx+dx/len*step));hz=Math.max(-29,Math.min(30,hz+dz/len*step));
+   let nextX=Math.max(-40,Math.min(108,hx+dx/len*step));
+   let nextZ=Math.max(-108,Math.min(39,hz+dz/len*step));
+   if(target||route.length){hx=nextX;hz=nextZ}
+   else {
+    if(!kit.blocked(nextX,hz))hx=nextX;
+    if(!kit.blocked(hx,nextZ))hz=nextZ;
+   }
    heading=Math.atan2(dx,dz);moving=true;
   }
  }
  hero.root.position.set(hx,kit.ground(hx,hz),hz);
+ const sun=scene.userData.sun;
+ sun.position.set(hx+20,36,hz+14);sun.target.position.set(hx,0,hz);
+ if(frames%8===0){
+  let nearest=0,dist=Infinity;
+  districts.forEach(([x,z],i)=>{let d=Math.hypot(x-hx,z-hz);if(d<dist){dist=d;nearest=i}});
+  locationTag.textContent=dist<32?districtNames[nearest]:"Hududlar oralig‘i";
+ }
  let delta=Math.atan2(Math.sin(heading-hero.root.rotation.y),Math.cos(heading-hero.root.rotation.y));
  hero.root.rotation.y+=delta*Math.min(1,dt*13);hero.animate(t,moving);
  npcs.forEach((npc,i)=>{
@@ -142,7 +199,17 @@ function update(dt,t) {
  });
  project(portalLabel,portalPos[0],kit.ground(...portalPos)+3.35,portalPos[1],s.portalReady);
  if(++frames%4===0)renderer.shadowMap.needsUpdate=true;
+ if(frames%8===0)drawCompass();
  renderer.render(scene,camera);
+}
+function drawCompass(){
+ const c=mapCtx,k=.76,px=x=>34+(x+10)*k,pz=z=>32+(z+68)*k;
+ c.clearRect(0,0,144,144);c.fillStyle="#142333";c.fillRect(0,0,144,144);
+ c.strokeStyle="#aa9563";c.lineWidth=2;c.beginPath();
+ districts.forEach(([x,z],i)=>i?c.lineTo(px(x),pz(z)):c.moveTo(px(x),pz(z)));c.closePath();c.stroke();
+ districts.forEach(([x,z],i)=>{c.fillStyle=i===district?"#f5ce75":"#709b9a";c.fillRect(px(x)-3,pz(z)-3,6,6)});
+ c.fillStyle="#ffffff";c.fillRect(px(hx)-2,pz(hz)-2,4,4);
+ c.fillStyle="#e9d4a2";c.font="bold 10px monospace";c.fillText("N",68,13);
 }
 function frame(now) {
  let dt=last?Math.min(.05,(now-last)/1000):.016;last=now;
@@ -174,6 +241,7 @@ canvas.addEventListener("pointermove",e=>{
 for(let ev of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(ev,()=>drag=null);
 canvas.addEventListener("wheel",e=>{if(active){e.preventDefault();distance=Math.max(4.5,Math.min(13,distance+e.deltaY*.01))}},{passive:false});
 action.onclick=interact;
+walkButton.onclick=walkToNext;
 mode.onclick=()=>setMode(!active);
 try {
  renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:"high-performance"});
@@ -182,7 +250,7 @@ try {
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.shadowMap.autoUpdate=false;
- camera=new T.PerspectiveCamera(57,1,.1,220);
+ camera=new T.PerspectiveCamera(57,1,.1,500);
  mode.disabled=false;
  let saved="3d";try{saved=localStorage.getItem("ts-world-mode")||"3d"}catch{}
  setMode(saved!=="2d");

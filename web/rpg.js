@@ -108,6 +108,10 @@ function finish(){
  let hasNext=current<topics.length-1,m=cityModel(current);
  $("modalBody").innerHTML='<small>MISSIYA YAKUNLANDI</small><h2>'+esc(m.city)+' ochildi!</h2><canvas id="rewardModel" width="240" height="144"></canvas><p>'+esc(m.building)+' · Maket kolleksiyaga qo‘shildi.</p><p>Daraja '+(1+save.done)+' · +30 ball</p><div class="actions"><button id="next" class="gold">'+(hasNext?'Teleportga borish':'Kolleksiyani ochish')+'</button><button id="cancel">Yopish</button></div>';
  modelArt($("rewardModel"),m);
+ if(hasNext&&window.historyWorld?.active){
+  let walk=document.createElement("button");walk.textContent="Keyingi hududga yurish";
+  $("next").before(walk);walk.onclick=()=>{closeModal();window.historyWorld.walkNext()};
+ }
  $("cancel").onclick=closeModal;$("next").onclick=()=>{closeModal();if(hasNext)requestWarp();else panel("cities")};
 }
 function requestWarp(){if(modalOpen||warping||current>=save.done||current>=topics.length-1)return;if(window.historyWorld?.active){window.historyWorld.approachPortal();return}walkTarget=portalX;autoWalk=true}
@@ -178,6 +182,10 @@ window.historyWorldBridge={
   portalReady:current<save.done&&current<topics.length-1,
   title:track.entries[current].title,subject:track.subject,photo:save.photo,track:track.id}),
  visit:i=>visitNpc(i),quiz:()=>startQuiz(),hint:s=>fightHint(s),
+ walkNext:()=>{
+  if(modalOpen||warping||current>=save.done||current>=topics.length-1)return;
+  current++;refresh();panel("map");
+ },
  travel:()=>{if(!modalOpen&&current<save.done)travelTo(current+1)},
  reset2d:()=>{x=65;y=vy=0;cam=0;autoWalk=false;keys={}}
 };

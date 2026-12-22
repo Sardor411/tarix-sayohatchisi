@@ -1,4 +1,6 @@
-// Original low-poly scenery for the history world.
+// The four districts share one continuous terrain and connected roads.
+export const districts=[[0,0],[68,0],[68,-68],[0,-68]];
+// Original scenery for the history world.
 export function makeSceneKit(T) {
  const boxGeo=new T.BoxGeometry(1,1,1);
  const tubeGeo=new T.CylinderGeometry(1,1,1,10);
@@ -125,19 +127,24 @@ export function makeSceneKit(T) {
   return g;
  }
  const sin=Math.sin,cos=Math.cos;
- const ground=(x,z)=>.16*Math.sin(x*.19)*Math.cos(z*.15)+.1*Math.sin(z*.27+x*.12);
+ const ground=(x,z)=>{
+  let d=Math.min(...districts.map(([a,b])=>Math.hypot(x-a,z-b)));
+  let rise=Math.min(1,Math.max(0,(d-34)/25));
+  return .16*Math.sin(x*.19)*Math.cos(z*.15)+.1*Math.sin(z*.27+x*.12)
+   +rise*(1.5+1.2*Math.sin(x*.13)*Math.cos(z*.11));
+ };
  function rng(seed) {let n=seed>>>0;return ()=>{n=(1664525*n+1013904223)>>>0;return n/4294967296}}
  function surfaceTexture() {
   const c=document.createElement("canvas");c.width=c.height=256;let q=c.getContext("2d"),r=rng(81);
   q.fillStyle="#8fa55b";q.fillRect(0,0,256,256);
   for(let i=0;i<17000;i++){let v=r();q.fillStyle=v<.33?"#79934b":v<.66?"#a1b369":"#91a85e";q.fillRect(r()*256,r()*256,1+r()*3,1+r()*2)}
-  let tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(27,27);tex.colorSpace=T.SRGBColorSpace;return tex;
+  let tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(46,46);tex.magFilter=T.NearestFilter;tex.colorSpace=T.SRGBColorSpace;return tex;
  }
  function skyTexture() {
   const c=document.createElement("canvas");c.width=1024;c.height=512;let q=c.getContext("2d");
   let g=q.createLinearGradient(0,0,0,512);g.addColorStop(0,"#397fba");g.addColorStop(.48,"#a1d7e7");g.addColorStop(.68,"#e6dcb6");g.addColorStop(1,"#c8d2b0");q.fillStyle=g;q.fillRect(0,0,1024,512);
   let r=rng(947);for(let i=0;i<38;i++){let x=r()*1024,y=45+r()*165;q.fillStyle="rgba(255,249,228,.24)";q.beginPath();q.ellipse(x,y,16+r()*39,2+r()*5,0,0,Math.PI*2);q.fill()}
-  let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
+  let t=new T.CanvasTexture(c);t.magFilter=T.NearestFilter;t.colorSpace=T.SRGBColorSpace;return t;
  }
  function batchStatic(root) {
   root.updateMatrixWorld(true);
@@ -160,23 +167,31 @@ export function makeSceneKit(T) {
     (state.track.includes("qadimgi-dunyo")||/yunon|rim respublikasi|rim imperiyasi/i.test(state.title))?"classic":
     /jahon-tarixi/.test(state.track)&&/fransiya|angliya|germaniya|italiya|yevropa|britaniya/i.test(state.title)?"europe":
     Number(state.track.split("-")[0])>=10?"modern":"silk";
-  scene.background=new T.Color("#a1d7e7");scene.fog=new T.FogExp2("#c0dedf",.009);
-  let sky=new T.Mesh(new T.SphereGeometry(150,32,16),new T.MeshBasicMaterial({map:skyTexture(),side:T.BackSide,fog:false}));
+  scene.background=new T.Color("#a1d7e7");scene.fog=new T.FogExp2("#b6d1ce",.0065);
+  let sky=new T.Mesh(new T.SphereGeometry(290,32,16),new T.MeshBasicMaterial({map:skyTexture(),side:T.BackSide,fog:false}));
   scene.add(sky);
   let hemi=new T.HemisphereLight("#fff3dc","#7893a2",2.0);scene.add(hemi);
   let sun=new T.DirectionalLight("#ffebc5",2.35);sun.position.set(20,36,14);sun.castShadow=true;
   sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-34;sun.shadow.camera.right=34;
-  sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.camera.far=100;sun.shadow.bias=-.0005;scene.add(sun);
+  sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.camera.far=100;sun.shadow.bias=-.0005;scene.add(sun);scene.add(sun.target);
+  scene.userData.sun=sun;
   const land=new T.Group();scene.add(land);
-  let terrain=new T.PlaneGeometry(190,190,100,100);terrain.rotateX(-Math.PI/2);
+  let terrain=new T.PlaneGeometry(330,330,165,165);terrain.rotateX(-Math.PI/2);
   let pos=terrain.attributes.position;
   for(let i=0;i<pos.count;i++)pos.setY(i,ground(pos.getX(i),pos.getZ(i)));
   terrain.computeVertexNormals();
-  mesh(land,terrain,material("#ffffff",{map:surfaceTexture(),flatShading:true}),0,0,0).castShadow=false;
+  let colors=[],tint=new T.Color();
+  for(let i=0;i<pos.count;i++){
+   let x=pos.getX(i),z=pos.getZ(i);
+   let v=(Math.sin(x*.09+Math.cos(z*.06)*2)+Math.cos(z*.11+x*.04))*.25+.5;
+   tint.setRGB(.72+v*.28,.79+v*.21,.68+v*.24);colors.push(tint.r,tint.g,tint.b);
+  }
+  terrain.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  mesh(land,terrain,material("#ffffff",{map:surfaceTexture(),flatShading:true,vertexColors:true}),0,0,0).castShadow=false;
   let r=rng(125+state.current*19+state.track.length);
-  // Mountain silhouettes encircle the playable courtyard.
+  // Mountain silhouettes surround the connected regions.
   for(let i=0;i<34;i++){
-   let a=i/34*Math.PI*2,dist=57+r()*20,x=Math.sin(a)*dist,z=Math.cos(a)*dist;
+   let a=i/34*Math.PI*2,dist=145+r()*16,x=34+Math.sin(a)*dist,z=-34+Math.cos(a)*dist;
    let mountain=mesh(land,new T.ConeGeometry(1,1,5),i%3?"#759b91":"#8ca6a4",x,3,z,8+r()*12,8+r()*22,8+r()*12);
    mountain.rotation.y=r()*6;
    if(i%3===0){
@@ -199,6 +214,42 @@ export function makeSceneKit(T) {
   path([[0,31],[1,15],[0,1],[0,-14],[0,-32]],3.6,"#c6ad78");
   path([[0,9],[-6,4],[-10,-3],[-13,-13]],2.1,"#c6ad78");
   path([[0,9],[6,4],[11,-3],[15,-15]],2.1,"#c6ad78");
+  // Roads connect all districts without loading a new scene.
+  path([[0,1],[18,4],[38,8],[55,6],[68,1]],3.6,"#c6ad78");
+  path([[68,1],[76,-20],[76,-42],[68,-67]],3.6,"#c6ad78");
+  path([[68,-67],[49,-73],[28,-74],[0,-67]],3.6,"#c6ad78");
+  path([[0,-67],[-8,-51],[-10,-35],[0,-15]],3.6,"#c6ad78");
+  for(let [cx,cz] of districts.slice(1)){
+   path([[cx,cz+30],[cx+1,cz+14],[cx,cz],[cx,cz-14],[cx,cz-32]],3.6,"#c6ad78");
+   path([[cx,cz+9],[cx-6,cz+4],[cx-10,cz-3]],2.1,"#c6ad78");
+   path([[cx,cz+9],[cx+6,cz+4],[cx+11,cz-3]],2.1,"#c6ad78");
+   building(land,cx,cz-36,style,1.1);
+   building(land,cx-20,cz-22,style,.78);building(land,cx+20,cz-22,style,.78);
+   if(cx===68&&cz===0){
+    let water=mesh(land,new T.CircleGeometry(1,32),material("#478fa4",{roughness:.24}),cx+20,.22,cz+7,6,4,1);
+    water.rotation.x=-Math.PI/2;water.castShadow=false;
+    for(let j=0;j<20;j++){let a=j*Math.PI/10;ball(land,"#a6a385",cx+20+6*Math.cos(a),.22,cz+7+4*Math.sin(a),.35,.22,.3)}
+   }
+   if(cz===-68){
+    for(let j=0;j<18;j++){
+     let x=cx-15+(j%3)*2.5,z=cz+13-Math.floor(j/3)*2.5,y=ground(x,z);
+     tube(land,"#705039",x,y+1,z,.13,2);
+     ball(land,j%2?"#cb8e88":"#dba39c",x,y+2.4,z,1.05,.9,1.05);
+    }
+   }
+   for(let z=cz+20;z>=cz-20;z-=7)for(let x of [cx-3.1,cx+3.1]){
+    tube(land,"#795d3b",x,ground(x,z)+.56,z,.11,1.12);
+    ball(land,"#edcc78",x,ground(x,z)+1.18,z,.19,.22,.19);
+   }
+   for(let i=0;i<38;i++){
+    let a=r()*Math.PI*2,dist=25+r()*12,x=cx+Math.sin(a)*dist,z=cz+Math.cos(a)*dist;
+    if(Math.abs(x-cx)<5||Math.abs(z-(cz-22))<7)continue;
+    let y=ground(x,z),h=2.4+r()*2;
+    tube(land,"#705039",x,y+h*.27,z,.16,h*.54);
+    cone(land,"#426d40",x,y+h*.7,z,.85,h*.95);
+    ball(land,"#668947",x,y+h*1.03,z,.48,.6,.48);
+   }
+  }
   // Hand-laid paving stones and low edging.
   for(let z=-28;z<30;z+=1.2){
    for(let x of [-1.9,1.9])box(land,"#aa966b",x,ground(x,z)+.08,z,.26,.13,.78);
@@ -237,6 +288,32 @@ export function makeSceneKit(T) {
    let y=ground(x,z);
    if(i%5===0){tube(land,"#607945",x,y+.11,z,.025,.22);ball(land,i%2?"#f5cd71":"#b698d7",x,y+.24,z,.1,.1,.1)}
    else {let blade=cone(land,i%2?"#78964d":"#829b52",x,y+.09,z,.045,.2+r()*.13);blade.rotation.z=(r()-.5)*.35}
+  }
+  // Groves and rocky outcrops fill the space between the districts.
+  const roadPoints=[[0,0],[18,4],[38,8],[55,6],[68,0],[76,-20],[76,-42],
+   [68,-68],[49,-73],[28,-74],[0,-68],[-8,-51],[-10,-35],[0,0]];
+  function roadDistance(x,z){
+   let best=Infinity;
+   for(let i=1;i<roadPoints.length;i++){
+    let [a,b]=roadPoints[i-1],[c,d]=roadPoints[i],u=c-a,v=d-b;
+    let t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)));
+    best=Math.min(best,Math.hypot(x-a-t*u,z-b-t*v));
+   }
+   return best;
+  }
+  for(let i=0;i<540;i++){
+   let x=-42+r()*153,z=-112+r()*155;
+   if(districts.some(([a,b])=>Math.hypot(x-a,z-b)<34)||roadDistance(x,z)<4.5)continue;
+   let y=ground(x,z),h=2.4+r()*3.2;
+   if(i%4===0){
+    ball(land,"#8b9280",x,y+.35,z,1.1,.8,1.2);
+    ball(land,"#a6a38a",x+.7,y+.2,z+.3,.6,.45,.7);
+   }else{
+    tube(land,"#705039",x,y+h*.27,z,.16,h*.54);
+    if(i%3===0)cone(land,"#426d40",x,y+h*.7,z,.8,h*.95);
+    else {ball(land,"#527d43",x,y+h*.78,z,1.25,h*.38,1.25);
+     ball(land,"#739b51",x+.75,y+h*.82,z+.2,.75,.85,.8)}
+   }
   }
   batchStatic(land);
  }
@@ -286,5 +363,13 @@ export function makeSceneKit(T) {
   box(root,"#9e8a67",0,.1,0,3.1,.2,1.1);
   return {root,animate(t,ready){glow.rotation.z=t*.5;disc.material.opacity=ready?.35+Math.sin(t*2)*.09:.08;root.visible=true;ring.rotation.z=Math.sin(t*.5)*.025}};
  }
- return {ground,createLandscape,character,portal};
+ function blocked(x,z){
+  for(let [cx,cz] of districts){
+   for(let [bx,bz,s] of [[cx,cz-36,1.1],[cx-20,cz-22,.78],[cx+20,cz-22,.78]]){
+    if(Math.abs(x-bx)<6.8*s+.35&&Math.abs(z-bz)<3.7*s+.35)return true;
+   }
+  }
+  return ((x+20)/6.3)**2+((z-6)/4.3)**2<1||((x-88)/6.3)**2+((z-7)/4.3)**2<1;
+ }
+ return {ground,createLandscape,character,portal,blocked};
 }

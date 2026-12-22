@@ -5,6 +5,7 @@ Telegram Mini App uchun tarixiy sarguzasht o‘yini. O‘yin piksel uslubidagi o
 ## O‘yin tartibi
 
 - 3D rejimda WASD yoki strelkalar bilan yuring. Sichqoncha yoki barmoq bilan sudrab kamerani aylantiring. Sichqoncha g‘ildiragi kamerani yaqinlashtiradi. Telefonda ekrandagi yo‘nalish tugmalaridan foydalaning.
+- Ochiq olamda to‘rtta hudud yo‘llar orqali tutashgan. Kichik xaritada joylashuvingiz ko‘rinadi. Missiya tugagach keyingi hududga piyoda boring yoki teleportdan foydalaning. Mavzular tartibi saqlanadi.
 - «2D rejimga o‘tish» tugmasi yonlama piksel rejimini ochadi. Unda A/D bilan yuriladi, Space bilan sakraladi. WebGL ishlamasa, o‘yin avtomatik 2D rejimda ochiladi.
 - Tarixchi, arxivchi va muzeyshunos bilan E tugmasi orqali suhbatlashing. Telefonda NPC ustiga yoki «Keyingi NPC» tugmasiga bosing.
 - Uchala NPC mavzuni tushuntiradi. Ko‘rgazmali sxemalarni ko‘rib chiqqach topshiriqlar ochiladi. Uch topshiriq tugagach daraja oshadi va 30 ball beriladi.
@@ -18,6 +19,8 @@ Telegram Mini App uchun tarixiy sarguzasht o‘yini. O‘yin piksel uslubidagi o
 ## Tekshirish
 
 `node tests/rpg-smoke.cjs` NPC suhbatlari, topshiriqlar, mukofot va teleport ketma-ketligini tekshiradi. Rasmlar haqida `ARTWORK.md` faylida yozilgan.
+
+`node tests/world3d-smoke.mjs` 3D hududlar, binolar va personajlarni tekshiradi.
 
 `node tests/voice-smoke.cjs` audio fayllar va ijro tugmalarini tekshiradi. `node tests/lesson-content.cjs` mavzular soni va uch qismli izohlarni tekshiradi. Ovoz matnlari yangilanganda `scripts/build-lesson-audio.py` orqali tegishli audiolar qayta yaratiladi. Buning uchun Python, Node.js va `edge-tts` kerak.
 
