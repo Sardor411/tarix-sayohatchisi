@@ -13,13 +13,13 @@ let current=Math.min(save.done,topics.length-1),x=65,y=0,vy=0,face=1,cam=0,keys=
 const canvas=$("world"),ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=false;
 const W=480,H=240,G=185,station=300,worldWidth=900;
 function refresh(){
- let t=topics[current],s=combatState(),ready=current<save.done&&current<topics.length-1;
+ let t=topics[current],s=npcProgress(),ready=current<save.done&&current<topics.length-1;
  $("score").textContent=save.score;$("chapter").textContent=t[0]+"-SINF · "+track.subject.toUpperCase()+" · "+planLabel(current);
- $("mission").textContent=t[1];$("level").textContent="Daraja "+(1+Math.floor(save.score/60));$("warpBtn").disabled=!ready;
- $("taskHint").textContent=ready?"Darvoza ochildi. Keyingi manzil · "+topics[current+1][2]:
+ $("mission").textContent=t[1];$("level").textContent="Daraja "+(1+save.done);$("warpBtn").disabled=!ready;
+ $("npcBtn").disabled=s>=3;
+ $("taskHint").textContent=ready?"Missiya yakunlandi. Teleport orqali keyingi shaharga o‘ting.":
  current<save.done?"Shahar yakunlangan.":
- s.studied<s.defeated?"Mavzu ochildi. E ni bosib o‘qing va topshiriqni bajaring.":
- "Faol raqib: "+(s.defeated+1)+"/3 · yaqinlashing va ✦ ni bosing.";
+ s>=3?"Maket kolleksiyaga qo‘shildi.":"Suhbat "+(s+1)+"/3 · "+npcRoles[s]+" bilan suhbatlashing.";
 }
 function rect(c,a,b,w,h){ctx.fillStyle=c;ctx.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h))}
 function seed(n){let a=Math.sin(n*127.1+311.7)*43758.5453;return a-Math.floor(a)}
@@ -33,53 +33,41 @@ function draw(){
   let d=(keys.right?1:0)-(keys.left?1:0);
   if(d)autoWalk=false;
   if(!d&&autoWalk){
-   if(Math.abs(x-walkTarget)<32){autoWalk=false;if(walkTarget===portalX)travelTo(current+1);else lesson()}
+   if(Math.abs(x-walkTarget)<24){autoWalk=false;if(walkTarget===portalX)travelTo(current+1);else visitNpc(npcPositions.indexOf(walkTarget))}
    else d=x<walkTarget?1:-1;
   }
   if(d){face=d;x=Math.max(12,Math.min(worldWidth-12,x+d*1.8))}
   let oldY=y;vy-=.34;y=Math.max(0,y+vy);standing=false;for(let p of ledges){if(vy<=0&&oldY>=p.h&&y<=p.h&&x>=p.x-4&&x<=p.x+p.w+4){y=p.h;vy=0;standing=true;break}}if(y===0){vy=0;standing=true}
  }
  cam=Math.max(0,Math.min(worldWidth-W,x-W*.38));
- if(!modalOpen&&!warping)combatTick();
  ctx.imageSmoothingEnabled=false;paintScene();paintLedges();
- paintQuest(station-cam);paintWisps();paintGuardian(guardianX-cam);paintPortal(portalX-cam,current<save.done&&current<topics.length-1);
- paintExplorer(x-cam,G-4-y,face,!!(keys.left||keys.right||autoWalk));paintFightEffects();
+ paintNpcs();paintPortal(portalX-cam,current<save.done&&current<topics.length-1);
+ paintExplorer(x-cam,G-4-y,face,!!(keys.left||keys.right||autoWalk));
  requestAnimationFrame(draw)
 }
 function jump(){if(!modalOpen&&!warping&&standing){vy=5.5;standing=false}}
 function setKey(k,on){if(k==="jump"){if(on)jump();return}keys[k]=on}
 document.querySelectorAll("[data-key]").forEach(b=>{let k=b.dataset.key;b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);setKey(k,true)});for(let ev of ["pointerup","pointercancel","lostpointercapture"])b.addEventListener(ev,()=>setKey(k,false))});
-document.addEventListener("keydown",e=>{if(modalOpen||/INPUT|TEXTAREA/.test(e.target.tagName))return;let k={ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right",ArrowUp:"jump",w:"jump"," ":"jump"}[e.key];if(k){e.preventDefault();if(!e.repeat||k!=="jump")setKey(k,true)}if(e.key.toLowerCase()==="e")interact();if(e.key.toLowerCase()==="f"&&!e.repeat)attack()});
+document.addEventListener("keydown",e=>{if(modalOpen||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;let k={ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right",ArrowUp:"jump",w:"jump"," ":"jump"}[e.key];if(k){e.preventDefault();if(!e.repeat||k!=="jump")setKey(k,true)}if(e.key.toLowerCase()==="e"&&!e.repeat)interact()});
 document.addEventListener("keyup",e=>{let k={ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right"}[e.key];if(k)setKey(k,false)});window.addEventListener("blur",()=>keys={});
 function openModal(html){keys={};modalOpen=true;$("modalBody").innerHTML=html;$("modal").showModal()}
 function closeModal(){modalOpen=false;keys={};if($("modal").open)$("modal").close()}
 $("modal").addEventListener("close",()=>{modalOpen=false;keys={}});
 function interact(){
  if(modalOpen||warping)return;
- let s=combatState();
- if(s.studied<s.defeated){lesson();return}
  if(Math.abs(x-portalX)<48&&current<save.done){requestWarp();return}
- if(current<save.done){lesson();return}
- fightHint("Avval faol raqibni ✦ tugmasi yoki F bilan yenging.");
+ let nearby=npcPositions.findIndex(p=>Math.abs(x-p)<34);
+ if(nearby>=0){visitNpc(nearby);return}
+ if(npcProgress()<3){goToNpc();return}
+ fightHint("Keyingi shaharga teleport orqali o‘ting.");
 }
 $("interact").addEventListener("click",interact);
-function lesson(){autoWalk=false;lessonPage(0)}
 function planLabel(i){
  let e=track.entries[i],ls=e.lessons;return (e.period?e.period+" · ":"")+(ls.length===1?ls[0]:ls[0]+"–"+ls[ls.length-1])+"-dars";
 }
 function sourceLink(i){
  let e=track.entries[i],url=track.bookUrl+(e.page?"#page="+e.page:"");
  return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Darslik'+(e.page?' · taxminiy PDF '+e.page+'-sahifa':' · mundarijadan toping')+'</a>';
-}
-function lessonPage(page){
- let e=track.entries[current],stage=Math.min(2,combatState().studied);
- let cues=[e.names.length?'Shaxs va joylar · '+e.names.join(', '):'',e.dates.length?'Sanalar · '+e.dates.join(', '):''].filter(Boolean);
- let text=page===0?(e.note||"Darslikdan shu mavzuni o‘qing. Asosiy voqea, uning sabablari va oqibatlarini ajrating."):
-  (cues.length?cues.join(" · "):"Darslikdagi asosiy tushunchalarni aniqlang va ularni o‘z so‘zingiz bilan izohlang.")+" · Keyingi mavzu: "+track.entries[(current+1)%track.entries.length].title;
- let html='<small>'+track.grade+'-SINF · '+esc(track.subject)+' · '+esc(planLabel(current))+'</small><h2>'+esc(e.title)+'</h2><canvas id="lessonArt" width="240" height="72"></canvas><p>'+esc(text)+'</p><p>'+sourceLink(current)+'</p><div class="actions"><button class="gold" id="lessonNext">'+(page===0?'Davom etish':current<save.done?'Yopish':'Topshiriqqa o‘tish')+'</button><button id="cancel">Yopish</button></div>';
- if(modalOpen)$("modalBody").innerHTML=html;else openModal(html);
- art($("lessonArt"),current);$("lessonNext").onclick=()=>page===0?lessonPage(1):current<save.done?closeModal():question(stage);
- $("cancel").onclick=closeModal;
 }
 function makeQuestion(i){
  let e=track.entries[current],others=track.entries.filter((v,k)=>k!==current);
@@ -113,15 +101,16 @@ function question(i){
 }
 function finish(){
  let fresh=current===save.done;if(fresh){save.done++;save.score+=30;persist()}
- let hasNext=current<topics.length-1;
- $("modalBody").innerHTML='<small>QO‘RIQCHI YENGILDI</small><h2>🏛 '+topics[current][2]+' ochildi!</h2><p>'+(fresh?'+30 ball. Shahar kolleksiyangizga qo‘shildi.':'Mavzu takrorlandi.')+'</p><div class="actions"><button id="next" class="gold">'+(hasNext?'Teleportga borish':'Yakunlash')+'</button><button id="cancel">Yopish</button></div>';
+ let hasNext=current<topics.length-1,m=cityModel(current);
+ $("modalBody").innerHTML='<small>MISSIYA YAKUNLANDI</small><h2>'+esc(m.city)+' ochildi!</h2><canvas id="rewardModel" width="240" height="144"></canvas><p>'+esc(m.building)+' · Maket kolleksiyaga qo‘shildi.</p><p>Daraja '+(1+save.done)+' · +30 ball</p><div class="actions"><button id="next" class="gold">'+(hasNext?'Teleportga borish':'Kolleksiyani ochish')+'</button><button id="cancel">Yopish</button></div>';
+ modelArt($("rewardModel"),m);
  $("cancel").onclick=closeModal;$("next").onclick=()=>{closeModal();if(hasNext)requestWarp();else panel("cities")};
 }
 function requestWarp(){if(modalOpen||warping||current>=save.done||current>=topics.length-1)return;walkTarget=portalX;autoWalk=true}
 function travelTo(idx){
  if(warping||idx<0||idx>=topics.length||idx>save.done)return;
  warping=true;autoWalk=false;keys={};$("warp").classList.add("on");
- setTimeout(()=>{current=idx;fightCity=-1;x=65;y=vy=0;standing=true;face=1;refresh();panel("map");setTimeout(()=>{$("warp").classList.remove("on");warping=false},350)},400)
+ setTimeout(()=>{current=idx;x=65;y=vy=0;standing=true;face=1;refresh();panel("map");setTimeout(()=>{$("warp").classList.remove("on");warping=false},350)},400)
 }
 
 let photoImg=null,autoWalk=false,walkTarget=station,warping=false;
@@ -134,7 +123,17 @@ if(name==="map"){
  p.innerHTML='<h2>'+track.grade+'-sinf · '+esc(track.subject)+'</h2><p class="hint">Yillik ish rejasi tartibi · '+save.done+' / '+topics.length+' mavzu</p><canvas id="mapArt" width="420" height="75"></canvas><p><a href="'+esc(track.planUrl)+'" target="_blank" rel="noopener noreferrer">Yillik taqvim reja</a> · '+sourceLink(current)+'</p><div class="cards">'+track.entries.map((e,i)=>'<article class="card '+(i>save.done?'locked':'')+'"><small>'+esc(planLabel(i))+'</small><h3>'+esc(e.title)+'</h3><p>'+(i<save.done?'✓ Yakunlangan':i===save.done?'Joriy mavzu':'🔒 Qulflangan')+'</p><button data-go="'+i+'" '+(i>save.done?'disabled':'')+'>Tanlash</button></article>').join("")+'</div>';
  art($("mapArt"),0,true);
 }
-if(name==="cities"){p.innerHTML='<h2>Shaharlar kolleksiyasi</h2><div class="cards">'+topics.map((t,i)=>'<article class="card '+(i<save.done?'':'locked')+'">'+(i<save.done?'<canvas class="city-art" width="120" height="60" data-city="'+i+'"></canvas>':'<p>🔒</p>')+'<h3>'+esc(t[2])+'</h3><p>'+(i<save.done?'Ochildi':'Mavzuni yakunlang')+'</p></article>').join("")+'</div>';p.querySelectorAll("[data-city]").forEach(c=>art(c,+c.dataset.city))}
+if(name==="cities"){
+ p.innerHTML='<h2>Binolar maketlari kolleksiyasi</h2><p class="hint">'+save.done+' / '+topics.length+' maket yig‘ildi</p><div class="cards">'+topics.map((t,i)=>{
+  if(i>=save.done)return '<article class="card locked"><p>🔒</p><h3>Manzil '+(i+1)+'</h3><p>Missiyani yakunlang</p></article>';
+  let m=cityModel(i);return '<article class="card"><canvas class="city-art" width="120" height="72" data-model="'+i+'"></canvas><h3>'+esc(m.city)+'</h3><p>'+esc(m.building)+'</p><small>'+esc(t[1])+'</small><button data-detail="'+i+'">Maketni ko‘rish</button></article>';
+ }).join("")+'</div>';
+ p.querySelectorAll("[data-model]").forEach(c=>modelArt(c,cityModel(+c.dataset.model)));
+ p.querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>{let i=+b.dataset.detail,m=cityModel(i);
+  openModal('<small>MAKETLAR KOLLEKSIYASI</small><h2>'+esc(m.building)+'</h2><canvas id="detailModel" width="240" height="144"></canvas><p>'+esc(m.city)+' · '+esc(track.entries[i].title)+'</p><p class="hint">Maket uslubiy tasvirlangan.</p><button id="cancel">Yopish</button>');
+  modelArt($("detailModel"),m);$("cancel").onclick=closeModal;
+ });
+}
 if(name==="hero"){p.innerHTML='<h2>Qahramon</h2><div class="actions">'+(save.photo?'<img id="portrait" src="'+save.photo+'" alt="Avatar">':'<span>🧑‍🎓</span>')+'<div><b>'+esc(save.name)+'</b><p>Daraja '+(1+Math.floor(save.score/60))+' · '+save.score+' ball</p></div></div><div class="actions"><button id="photoBtn">Foto orqali avatar</button><button id="removePhoto">Avatarni o‘chirish</button><input id="photoFile" type="file" accept="image/*" hidden></div><h3>Yig‘ilgan yodgorliklar</h3><div class="cards">'+topics.slice(0,save.done).map(t=>'<div class="card">📜 '+esc(t[2])+'</div>').join("")+'</div><p class="hint">Foto faqat shu qurilmada saqlanadi.</p>';
 $("photoBtn").onclick=()=>$("photoFile").click();$("removePhoto").onclick=()=>{save.photo="";loadPhoto();persist();panel("hero")};$("photoFile").onchange=e=>{let f=e.target.files[0];if(!f)return;let url=URL.createObjectURL(f),im=new Image();im.onload=()=>{let c=document.createElement("canvas");c.width=c.height=96;let s=Math.min(im.width,im.height);c.getContext("2d").drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96);save.photo=c.toDataURL("image/jpeg",.75);URL.revokeObjectURL(url);loadPhoto();persist();panel("hero")};im.onerror=()=>URL.revokeObjectURL(url);im.src=url}}
 if(name==="clan"){p.innerHTML='<h2>Sinf klani</h2><p>Mahalliy namuna · reyting topshiriq ballari asosida.</p><div class="actions"><input id="clanName" maxlength="32" placeholder="Klan nomi" value="'+esc(save.clan)+'"><input id="studentName" maxlength="24" value="'+esc(save.name)+'" aria-label="O‘quvchi ismi"><button id="saveClan">Saqlash</button></div><h3 id="rankTitle"></h3><div id="ranking"></div><p class="hint">Boshqa qurilmalardagi o‘quvchilarni ko‘rish uchun umumiy server kerak.</p>';
@@ -161,14 +160,18 @@ rect("#695342",xx,G-22,2,21);rect("#a6583f",xx+2,G-22,9,6);rect("#e4b46b",xx+2,G
 canvas.addEventListener("pointerup",e=>{
  if(modalOpen||warping)return;
  let r=canvas.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width+cam,py=(e.clientY-r.top)*H/r.height;
- if(py>G-60&&foePositions.some(p=>Math.abs(px-p)<22)&&current>=save.done){attack();return}
- if(py>G-65&&Math.abs(px-portalX)<26){if(current<save.done&&current<topics.length-1)requestWarp();else fightHint("Teleport uchun barcha raqiblarni yengib, topshiriqlarni bajaring.");return}
- if(py>G-55&&Math.abs(px-station)<34)interact();
+ let n=npcPositions.findIndex(p=>Math.abs(px-p)<26);
+ if(py>G-65&&n>=0){
+  if(n>npcProgress()){fightHint("Avval oldingi NPC bilan suhbatlashing.");return}
+  if(Math.abs(x-npcPositions[n])<34)visitNpc(n);
+  else{walkTarget=npcPositions[n];autoWalk=true}
+  return;
+ }
+ if(py>G-65&&Math.abs(px-portalX)<26){if(current<save.done&&current<topics.length-1)requestWarp();else fightHint("Teleport uchun NPC topshiriqlarini yakunlang.");return}
 });
 if(window.Telegram?.WebApp){window.Telegram.WebApp.ready();window.Telegram.WebApp.expand()}
 
-function guardianSteps(){return combatState().studied}
-$("attack").onclick=attack;
+$("npcBtn").onclick=goToNpc;
 
 function sceneForTopic(i){
  let title=topics[i][1].toLowerCase();

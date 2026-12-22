@@ -18,11 +18,11 @@
 <section class="game">
 <div class="scene"><canvas id="world" width="480" height="240" aria-label="Tarixiy hudud bo‘ylab yurish o‘yini"></canvas>
 <div class="hud"><div><small id="chapter"></small><strong id="mission"></strong></div></div><span id="level"></span><div class="energy" aria-label="Qahramon quvvati"><i id="energyFill"></i></div>
-<div class="controls"><div><button data-key="left" aria-label="Chapga">◀</button><button data-key="right" aria-label="O‘ngga">▶</button></div><div><button data-key="jump" aria-label="Sakrash">↑</button><button id="attack" class="attack" aria-label="Energiya zarbasi">✦</button><button id="interact" class="gold" aria-label="O‘rganish">E</button></div></div>
+<div class="controls"><div><button data-key="left" aria-label="Chapga">◀</button><button data-key="right" aria-label="O‘ngga">▶</button></div><div><button data-key="jump" aria-label="Sakrash">↑</button><button id="interact" class="gold" aria-label="NPC bilan suhbat">E</button></div></div>
 </div>
-<div class="gamebar"><div><small>JORIY VAZIFA</small><p id="taskHint">Faol raqibga yaqinlashing va ✦ ni bosing.</p></div><button id="warpBtn"><svg><use href="#portal"/></svg> Teleport</button></div>
+<div class="gamebar"><div><small>JORIY VAZIFA</small><p id="taskHint">NPC bilan suhbatlashing.</p></div><button id="npcBtn">Keyingi NPC</button><button id="warpBtn"><svg><use href="#portal"/></svg> Teleport</button></div>
 </section>
-<nav><button data-panel="map"><svg><use href="#map"/></svg> Xarita</button><button data-panel="cities"><svg><use href="#city"/></svg> Shaharlar</button><button data-panel="hero"><svg><use href="#hero"/></svg> Qahramon</button><button data-panel="clan"><svg><use href="#clan"/></svg> Klan</button></nav>
-<section id="panel"></section><p class="hint">← → yoki A/D · yurish &nbsp; Space · sakrash &nbsp; F · energiya zarbasi &nbsp; E · o‘rganish yoki teleport</p><footer>Tarix Sayohatchisi · tarixiy sarguzasht</footer></main>
+<nav><button data-panel="map"><svg><use href="#map"/></svg> Xarita</button><button data-panel="cities"><svg><use href="#city"/></svg> Maketlar kolleksiyasi</button><button data-panel="hero"><svg><use href="#hero"/></svg> Qahramon</button><button data-panel="clan"><svg><use href="#clan"/></svg> Klan</button></nav>
+<section id="panel"></section><p class="hint">← → yoki A/D · yurish &nbsp; Space · sakrash &nbsp; E · NPC bilan suhbat yoki teleport</p><footer>Tarix Sayohatchisi · tarixiy sarguzasht</footer></main>
 <dialog id="modal"><div id="modalBody"></div></dialog><div id="warp" role="status" aria-live="polite"><div>✦</div><span>Teleportatsiya</span></div>
-<script src="curriculum.js"></script><script src="rpg-scene.js"></script><script src="rpg-combat.js"></script><script src="rpg.js"></script></body></html>
+<script src="curriculum.js"></script><script src="rpg-scene.js"></script><script src="rpg-npc.js"></script><script src="rpg-collection.js"></script><script src="rpg.js"></script></body></html>
