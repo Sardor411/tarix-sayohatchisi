@@ -29,6 +29,7 @@ function tree(tx,ty,n){rect("#694b38",tx-3,ty-26,6,27);rect("#8d6342",tx-1,ty-23
 function building(bx,by,n){let wall=["#bd9261","#bba27c","#a7a08a"][n%3];rect("#655749",bx-4,by-4,65,5);rect(wall,bx,by-51,57,47);rect("#7d634e",bx,by-51,57,4);rect("#77614c",bx-5,by-55,67,5);rect("#d4ac72",bx-2,by-59,61,4);rect("#b58a5d",bx+3,by-63,51,4);for(let k=0;k<7;k++){rect("#806a55",bx+k*8,by-46,1,4);rect("#967855",bx+k*8+3,by-34,4,1)}rect("#534b42",bx+23,by-25,12,21);rect("#e0b880",bx+20,by-28,18,3);for(let k of [8,42]){rect("#665744",bx+k,by-42,7,12);rect("#f1c57e",bx+k+2,by-40,3,7)}}
 function hero(px,py,dir,walk){ctx.save();ctx.translate(Math.round(px),Math.round(py));ctx.scale(dir,1);let leg=walk?Math.sin(frame*.23)*3:0;rect("#443c44",-5,-8,4,8+leg);rect("#443c44",2,-8,4,8-leg);rect("#262a32",-7,-2+leg,6,3);rect("#262a32",2,-2-leg,7,3);rect("#a54d35",-7,-23,14,15);rect("#e0a64d",-6,-11,13,3);rect("#485d77",-9,-21,4,12);rect("#e9b486",5,-21,4,10);rect("#e9b486",-5,-34,12,12);rect("#593f31",-7,-36,13,6);rect("#593f31",-7,-30,4,6);rect("#27323a",4,-29,2,2);rect("#e0a64d",-7,-37,14,3);if(photoImg){ctx.imageSmoothingEnabled=false;ctx.drawImage(photoImg,-4,-31,10,10)}ctx.restore()}
 function draw(){
+ if(window.historyWorld?.active){requestAnimationFrame(draw);return}
  frame++;
  if(!modalOpen&&!warping){
   let d=(keys.right?1:0)-(keys.left?1:0);
@@ -55,6 +56,7 @@ function openModal(html){keys={};modalOpen=true;$("modalBody").innerHTML=html;$(
 function closeModal(){stopNpcVoice();modalOpen=false;keys={};if($("modal").open)$("modal").close()}
 $("modal").addEventListener("close",()=>{stopNpcVoice();modalOpen=false;keys={}});
 function interact(){
+ if(window.historyWorld?.active){window.historyWorld.interact();return}
  if(modalOpen||warping)return;
  if(Math.abs(x-portalX)<48&&current<save.done){requestWarp();return}
  let nearby=npcPositions.findIndex(p=>Math.abs(x-p)<34);
@@ -108,7 +110,7 @@ function finish(){
  modelArt($("rewardModel"),m);
  $("cancel").onclick=closeModal;$("next").onclick=()=>{closeModal();if(hasNext)requestWarp();else panel("cities")};
 }
-function requestWarp(){if(modalOpen||warping||current>=save.done||current>=topics.length-1)return;walkTarget=portalX;autoWalk=true}
+function requestWarp(){if(modalOpen||warping||current>=save.done||current>=topics.length-1)return;if(window.historyWorld?.active){window.historyWorld.approachPortal();return}walkTarget=portalX;autoWalk=true}
 function travelTo(idx){
  if(warping||idx<0||idx>=topics.length||idx>save.done)return;
  warping=true;autoWalk=false;keys={};$("warp").classList.add("on");
@@ -170,6 +172,15 @@ canvas.addEventListener("pointerup",e=>{
  if(py>G-65&&Math.abs(px-portalX)<26){if(current<save.done&&current<topics.length-1)requestWarp();else fightHint("Teleport uchun NPC topshiriqlarini yakunlang.");return}
 });
 if(window.Telegram?.WebApp){window.Telegram.WebApp.ready();window.Telegram.WebApp.expand()}
+
+window.historyWorldBridge={
+ state:()=>({current,done:save.done,progress:npcProgress(),modal:modalOpen,warping,
+  portalReady:current<save.done&&current<topics.length-1,
+  title:track.entries[current].title,subject:track.subject,photo:save.photo,track:track.id}),
+ visit:i=>visitNpc(i),quiz:()=>startQuiz(),hint:s=>fightHint(s),
+ travel:()=>{if(!modalOpen&&current<save.done)travelTo(current+1)},
+ reset2d:()=>{x=65;y=vy=0;cam=0;autoWalk=false;keys={}}
+};
 
 $("npcBtn").onclick=goToNpc;
 document.querySelectorAll("[data-npc]").forEach(b=>b.onclick=()=>selectNpc(+b.dataset.npc));

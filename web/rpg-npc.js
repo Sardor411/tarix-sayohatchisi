@@ -63,6 +63,7 @@ function completeStudy(i){
 function goToNpc(){
  if(modalOpen||warping)return;
  if(npcProgress()>=3){if(current<save.done)requestWarp();else startQuiz();return}
+ if(window.historyWorld?.active){window.historyWorld.approachNpc(npcProgress());return}
  walkTarget=npcPositions[npcProgress()];autoWalk=true;
 }
 function fightHint(message){$("taskHint").textContent=message}

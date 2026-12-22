@@ -1,10 +1,11 @@
 # Tarix Sayohatchisi
 
-Telegram Mini App uchun original yonlama piksel RPG prototipi.
+Telegram Mini App uchun tarixiy sarguzasht o‘yini. O‘yin piksel uslubidagi original 3D dunyoda ishlaydi, 2D rejim ham mavjud. 3D sahna pastroq aniqlikda chizilib, tiniq piksellar bilan kattalashtiriladi. Matn va tugmalar alohida, o‘qilishi oson ko‘rinishda qoladi.
 
 ## O‘yin tartibi
 
-- Klaviaturada A/D yoki strelkalar bilan yuring, Space bilan sakrang.
+- 3D rejimda WASD yoki strelkalar bilan yuring. Sichqoncha yoki barmoq bilan sudrab kamerani aylantiring. Sichqoncha g‘ildiragi kamerani yaqinlashtiradi. Telefonda ekrandagi yo‘nalish tugmalaridan foydalaning.
+- «2D rejimga o‘tish» tugmasi yonlama piksel rejimini ochadi. Unda A/D bilan yuriladi, Space bilan sakraladi. WebGL ishlamasa, o‘yin avtomatik 2D rejimda ochiladi.
 - Tarixchi, arxivchi va muzeyshunos bilan E tugmasi orqali suhbatlashing. Telefonda NPC ustiga yoki «Keyingi NPC» tugmasiga bosing.
 - Uchala NPC mavzuni tushuntiradi. Ko‘rgazmali sxemalarni ko‘rib chiqqach topshiriqlar ochiladi. Uch topshiriq tugagach daraja oshadi va 30 ball beriladi.
 - NPC izohlari o‘zbekcha neyron ovozlarda o‘qiladi. Tarixchi va muzeyshunos uchun ovoz balandligi hamda sur’ati farqlangan. Arxivchi boshqa neyron ovozdan foydalanadi. Suhbat oynasida pauza, qayta eshitish va ovozni o‘chirish tugmalari bor. Brauzer avtomatik ijroni cheklasa, «Eshitish» tugmasini bosing.

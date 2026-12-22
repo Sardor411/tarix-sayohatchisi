@@ -1,0 +1,290 @@
+// Original low-poly scenery for the history world.
+export function makeSceneKit(T) {
+ const boxGeo=new T.BoxGeometry(1,1,1);
+ const tubeGeo=new T.CylinderGeometry(1,1,1,10);
+ const coneGeo=new T.CylinderGeometry(.55,1,1,10);
+ const sphereGeo=new T.IcosahedronGeometry(1,1);
+ const domeGeo=new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2);
+ const mats=new Map(), archCache=new Map();
+ function material(color,extra={}) {
+  if(Object.keys(extra).length)return new T.MeshStandardMaterial({color,roughness:.82,...extra});
+  if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.86,flatShading:true}));
+  return mats.get(color);
+ }
+ function mesh(parent,geo,mat,x,y,z,a=1,b=1,c=1) {
+  const m=new T.Mesh(geo,typeof mat==="string"?material(mat):mat);
+  m.position.set(x,y,z);m.scale.set(a,b,c);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+ }
+ const box=(p,col,x,y,z,a,b,c)=>mesh(p,boxGeo,col,x,y,z,a,b,c);
+ const tube=(p,col,x,y,z,r,h)=>mesh(p,tubeGeo,col,x,y,z,r,h,r);
+ const cone=(p,col,x,y,z,r,h)=>mesh(p,coneGeo,col,x,y,z,r,h,r);
+ const ball=(p,col,x,y,z,a,b=a,c=a)=>mesh(p,sphereGeo,col,x,y,z,a,b,c);
+ const group=p=>{let g=new T.Group();p.add(g);return g};
+ function archGeometry(w,h,thick=0) {
+  const key=[w,h,thick].join("/");
+  if(archCache.has(key))return archCache.get(key);
+  const shape=new T.Shape(),r=w/2,shoulder=h-r;
+  shape.moveTo(-r,0);shape.lineTo(-r,shoulder);
+  shape.absarc(0,shoulder,r,Math.PI,0,true);shape.lineTo(r,0);shape.closePath();
+  if(thick>0){
+   const hole=new T.Path(),ri=r-thick,base=thick*.15;
+   hole.moveTo(-ri,base);hole.lineTo(ri,base);hole.lineTo(ri,shoulder);
+   hole.absarc(0,shoulder,ri,0,Math.PI,false);hole.lineTo(-ri,base);
+   shape.holes.push(hole);
+  }
+  let g=new T.ExtrudeGeometry(shape,{depth:.18,bevelEnabled:false,curveSegments:10});
+  archCache.set(key,g);return g;
+ }
+ function arch(p,x,y,z,w,h,col,thick=0) {return mesh(p,archGeometry(w,h,thick),col,x,y,z)}
+ function dome(p,x,y,z,r,h,col) {
+  tube(p,"#cfaf77",x,y+.12,z,r*1.03,.24);
+  mesh(p,domeGeo,col,x,y+.22,z,r,h,r);
+  tube(p,"#c6a04e",x,y+h+.4,z,.1,.7);
+  ball(p,"#e1bc64",x,y+h+.77,z,.18);
+ }
+ function tower(p,x,z,col,roof,h=8) {
+  tube(p,col,x,h/2,z,.85,h);
+  tube(p,"#dfbd80",x,h-.9,z,1.04,.34);
+  tube(p,"#327f88",x,h-1.4,z,.88,.2);
+  dome(p,x,h,z,.9,1.4,roof);
+ }
+ function building(p,x,z,style,scale=1) {
+  const g=group(p);g.position.set(x,0,z);g.scale.setScalar(scale);
+  if(style==="nile"){
+   box(g,"#b99157",0,1.5,0,13,3,6);
+   box(g,"#e0bd7e",0,3.05,0,13.5,.35,6.3);
+   for(let i=-2;i<=2;i++){
+    tube(g,"#d7ad68",i*2.35,2.4,3.5,.48,4.8);
+    tube(g,"#efd194",i*2.35,4.75,3.5,.72,.45);
+   }
+   box(g,"#d7ac69",0,5.1,2.8,13.6,.65,2.1);
+   arch(g,0,0,3.05,2.8,4,"#514337");
+   for(let j=-6;j<=6;j++)box(g,j%2?"#9c7845":"#e1c28a",j,5.15,3.89,.5,.22,.15);
+  } else if(style==="europe"){
+   box(g,"#74664e",0,.22,0,13.4,.44,6.4);
+   box(g,"#d3b484",0,2.5,0,13,4.6,6);
+   box(g,"#85543e",0,2.4,3.07,13,.2,.18);
+   box(g,"#85543e",0,4.6,3.1,13.4,.26,.22);
+   for(let xx of [-5,-3,3,5]){
+    arch(g,xx,1.2,3.12,1.15,2.5,"#594d43");
+    arch(g,xx,1.2,3.31,1.35,2.7,"#d6bc86",.16);
+    box(g,"#ae8759",xx,2.15,3.4,.08,1.6,.1);
+   }
+   arch(g,0,.15,3.1,2.2,3.8,"#654438");
+   arch(g,0,.15,3.3,2.55,4.05,"#b79a69",.23);
+   let roof=mesh(g,new T.CylinderGeometry(1,1,1,3), "#845242",0,5.5,0,5,13.8,2.7);
+   roof.rotation.z=Math.PI/2;roof.rotation.x=Math.PI/2;
+   box(g,"#ad8862",4.6,6,0,1.1,3,1.1);
+   box(g,"#d1b282",4.6,7.5,0,1.45,.3,1.45);
+  } else if(style==="modern"){
+   box(g,"#9caaab",0,.24,0,13.8,.48,6.8);
+   box(g,"#d6c6a4",0,2.8,0,13,5.2,6);
+   for(let y of [1.25,2.85,4.45])for(let xx=-5.4;xx<=5.4;xx+=1.8){
+    box(g,"#527889",xx,y,3.06,1.28,1.05,.14);
+    box(g,"#dfd0aa",xx,y-.58,3.18,1.5,.14,.27);
+   }
+   box(g,"#ab8a5e",0,5.45,0,13.7,.42,6.5);
+   box(g,"#d8c29a",0,5.9,0,8,.5,4);
+   dome(g,0,6.15,0,2.1,1.6,"#448c91");
+  } else if(style==="classic"){
+   box(g,"#bbab8c",0,.25,0,14,.5,8);
+   box(g,"#ddd0ac",0,.65,0,13.3,.3,7.5);
+   box(g,"#a8977c",0,2.8,-.7,10,4.1,5);
+   for(let i=0;i<6;i++){
+    tube(g,"#e5d6b1",-5.5+i*2.2,2.9,3.2,.43,4.1);
+    tube(g,"#c6b48c",-5.5+i*2.2,.95,3.2,.58,.28);
+    box(g,"#e5d6b1",-5.5+i*2.2,4.95,3.2,1.1,.3,1.1);
+   }
+   box(g,"#dac9a1",0,5.35,0,13.4,.55,7.4);
+   let roof=mesh(g,new T.ConeGeometry(1,1,3), "#c6ae84",0,6.3,0,8,2.1,4.4);
+   roof.rotation.y=Math.PI/2;
+  } else {
+   const wall="#b98551",trim="#e5c58a",tile="#29858c",dark="#25475b";
+   box(g,wall,0,2.4,0,13,4.8,5);
+   box(g,trim,0,.25,0,13.5,.5,5.5);
+   box(g,trim,0,4.75,0,13.5,.3,5.4);
+   for(let xx of [-5,-3.3,3.3,5]){
+    arch(g,xx,.6,2.51,1.35,2.9,dark);
+    arch(g,xx,.6,2.7,1.48,3.06,tile,.17);
+    box(g,trim,xx,3.9,2.68,1.5,.14,.22);
+   }
+   box(g,trim,0,3.5,1.2,4.1,7,3.7);
+   box(g,tile,0,3.6,3.1,3.6,6.8,.23);
+   // Glazed geometric mosaics around the entrance.
+   for(let yy=1;yy<6.4;yy+=.54)for(let xx of [-1.62,1.62]){
+    let tilePiece=box(g,Math.round(yy*10)%2?"#e9ca86":"#72c1b6",xx,yy,3.28,.2,.2,.08);
+    tilePiece.rotation.z=Math.PI/4;
+   }
+   arch(g,0,.1,3.26,2.65,5.5,dark);
+   arch(g,0,.1,3.46,2.98,5.8,"#69b5ad",.24);
+   for(let i=-3;i<=3;i++)box(g,i%2?trim:"#69b5ad",i*.43,6.35,3.3,.26,.3,.2);
+   tube(g,wall,0,5.35,-.65,2.05,1.2);
+   dome(g,0,5.9,-.65,2.15,2.5,tile);
+   tower(g,-6,1,wall,tile,7.1);tower(g,6,1,wall,tile,7.1);
+  }
+  return g;
+ }
+ const sin=Math.sin,cos=Math.cos;
+ const ground=(x,z)=>.16*Math.sin(x*.19)*Math.cos(z*.15)+.1*Math.sin(z*.27+x*.12);
+ function rng(seed) {let n=seed>>>0;return ()=>{n=(1664525*n+1013904223)>>>0;return n/4294967296}}
+ function surfaceTexture() {
+  const c=document.createElement("canvas");c.width=c.height=256;let q=c.getContext("2d"),r=rng(81);
+  q.fillStyle="#8fa55b";q.fillRect(0,0,256,256);
+  for(let i=0;i<17000;i++){let v=r();q.fillStyle=v<.33?"#79934b":v<.66?"#a1b369":"#91a85e";q.fillRect(r()*256,r()*256,1+r()*3,1+r()*2)}
+  let tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(27,27);tex.colorSpace=T.SRGBColorSpace;return tex;
+ }
+ function skyTexture() {
+  const c=document.createElement("canvas");c.width=1024;c.height=512;let q=c.getContext("2d");
+  let g=q.createLinearGradient(0,0,0,512);g.addColorStop(0,"#397fba");g.addColorStop(.48,"#a1d7e7");g.addColorStop(.68,"#e6dcb6");g.addColorStop(1,"#c8d2b0");q.fillStyle=g;q.fillRect(0,0,1024,512);
+  let r=rng(947);for(let i=0;i<38;i++){let x=r()*1024,y=45+r()*165;q.fillStyle="rgba(255,249,228,.24)";q.beginPath();q.ellipse(x,y,16+r()*39,2+r()*5,0,0,Math.PI*2);q.fill()}
+  let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
+ }
+ function batchStatic(root) {
+  root.updateMatrixWorld(true);
+  let buckets=new Map(),old=[];
+  root.traverse(o=>{
+   if(!o.isMesh)return;
+   let key=o.geometry.uuid+"/"+o.material.uuid;
+   if(!buckets.has(key))buckets.set(key,{geo:o.geometry,mat:o.material,matrices:[]});
+   buckets.get(key).matrices.push(o.matrixWorld.clone());old.push(o);
+  });
+  for(let o of old)o.removeFromParent();
+  for(let b of buckets.values()){
+   let m=new T.InstancedMesh(b.geo,b.mat,b.matrices.length);
+   b.matrices.forEach((v,i)=>m.setMatrixAt(i,v));m.instanceMatrix.needsUpdate=true;
+   m.castShadow=true;m.receiveShadow=true;root.add(m);
+  }
+ }
+ function createLandscape(scene,state) {
+  const style=/misr|nil vodiysi|piramida/i.test(state.title)?"nile":
+    (state.track.includes("qadimgi-dunyo")||/yunon|rim respublikasi|rim imperiyasi/i.test(state.title))?"classic":
+    /jahon-tarixi/.test(state.track)&&/fransiya|angliya|germaniya|italiya|yevropa|britaniya/i.test(state.title)?"europe":
+    Number(state.track.split("-")[0])>=10?"modern":"silk";
+  scene.background=new T.Color("#a1d7e7");scene.fog=new T.FogExp2("#c0dedf",.009);
+  let sky=new T.Mesh(new T.SphereGeometry(150,32,16),new T.MeshBasicMaterial({map:skyTexture(),side:T.BackSide,fog:false}));
+  scene.add(sky);
+  let hemi=new T.HemisphereLight("#fff3dc","#7893a2",2.0);scene.add(hemi);
+  let sun=new T.DirectionalLight("#ffebc5",2.35);sun.position.set(20,36,14);sun.castShadow=true;
+  sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-34;sun.shadow.camera.right=34;
+  sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.camera.far=100;sun.shadow.bias=-.0005;scene.add(sun);
+  const land=new T.Group();scene.add(land);
+  let terrain=new T.PlaneGeometry(190,190,100,100);terrain.rotateX(-Math.PI/2);
+  let pos=terrain.attributes.position;
+  for(let i=0;i<pos.count;i++)pos.setY(i,ground(pos.getX(i),pos.getZ(i)));
+  terrain.computeVertexNormals();
+  mesh(land,terrain,material("#ffffff",{map:surfaceTexture(),flatShading:true}),0,0,0).castShadow=false;
+  let r=rng(125+state.current*19+state.track.length);
+  // Mountain silhouettes encircle the playable courtyard.
+  for(let i=0;i<34;i++){
+   let a=i/34*Math.PI*2,dist=57+r()*20,x=Math.sin(a)*dist,z=Math.cos(a)*dist;
+   let mountain=mesh(land,new T.ConeGeometry(1,1,5),i%3?"#759b91":"#8ca6a4",x,3,z,8+r()*12,8+r()*22,8+r()*12);
+   mountain.rotation.y=r()*6;
+   if(i%3===0){
+    let snow=mesh(land,new T.ConeGeometry(1,1,5),"#c7d9d3",x,10,z,4,7,4);
+    snow.rotation.y=mountain.rotation.y;
+   }
+  }
+  // Curving paths sit slightly above the rolling ground.
+  function path(points,width,col){
+   let curve=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)));
+   let verts=[],inds=[];
+   for(let i=0;i<=60;i++){
+    let t=i/60,v=curve.getPoint(t),d=curve.getTangent(t),nx=-d.z*width/2,nz=d.x*width/2;
+    for(let k of [-1,1]){let x=v.x+nx*k,z=v.z+nz*k;verts.push(x,ground(x,z)+.055,z)}
+    if(i<60){let j=i*2;inds.push(j,j+2,j+1,j+1,j+2,j+3)}
+   }
+   let geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(verts,3));geo.setIndex(inds);geo.computeVertexNormals();
+   mesh(land,geo,material(col,{side:T.DoubleSide}),0,0,0).castShadow=false;
+  }
+  path([[0,31],[1,15],[0,1],[0,-14],[0,-32]],3.6,"#c6ad78");
+  path([[0,9],[-6,4],[-10,-3],[-13,-13]],2.1,"#c6ad78");
+  path([[0,9],[6,4],[11,-3],[15,-15]],2.1,"#c6ad78");
+  // Hand-laid paving stones and low edging.
+  for(let z=-28;z<30;z+=1.2){
+   for(let x of [-1.9,1.9])box(land,"#aa966b",x,ground(x,z)+.08,z,.26,.13,.78);
+   if(r()>.34)box(land,r()>.5?"#cfb989":"#baa374",(r()-.5)*2.6,.19,z,.6,.045,.42);
+  }
+  building(land,0,-36,style,1.1);
+  building(land,-20,-22,style,.78);building(land,20,-22,style,.78);
+  if(style==="nile"){
+   for(let i=0;i<2;i++){
+    let pyramid=mesh(land,new T.ConeGeometry(1,1,4),"#c8a46a",i?30:-32,5,-38,11-i*3,14-i*3,11-i*3);
+    pyramid.rotation.y=Math.PI/4;
+   }
+  }
+  for(let z=18;z>=-21;z-=7)for(let x of [-3.1,3.1]){
+   tube(land,"#795d3b",x,.56,z,.11,1.12);
+   ball(land,"#edcc78",x,1.18,z,.19,.22,.19);
+  }
+  // Pond with stone shore.
+  let pond=mesh(land,new T.CircleGeometry(1,40),material("#478fa4",{roughness:.24,metalness:.12}),-20,.17,6,6,4,1);
+  pond.rotation.x=-Math.PI/2;pond.scale.set(6,4,1);pond.castShadow=false;
+  for(let i=0;i<24;i++){let a=i/24*Math.PI*2;ball(land,"#a6a385",-20+6*Math.cos(a),.18,6+4*Math.sin(a),.35,.22,.3)}
+  // Cypress and broadleaf trees, with a clear central walking area.
+  for(let i=0;i<100;i++){
+   let x=(r()-.5)*78,z=(r()-.5)*83;
+   if((Math.abs(x)<17&&z>-29&&z<25)||Math.abs(x)<5||z<-31||Math.abs(x)>32||((x+20)/8)**2+((z-6)/6)**2<1)continue;
+   if(Math.abs(z+24)<8&&Math.abs(x)>9&&Math.abs(x)<25)continue;
+   let y=ground(x,z),h=2.2+r()*2.2;
+   tube(land,"#705039",x,y+h*.27,z,.16,h*.54);
+   if(i%3===0){cone(land,"#426d40",x,y+h*.7,z,.7,h*.95);ball(land,"#547c43",x,y+h*1.03,z,.43,.6,.43)}
+   else {ball(land,i%2?"#527d43":"#668947",x,y+h*.78,z,1.15,h*.38,1.15);
+    ball(land,"#739b51",x+.75,y+h*.82,z+.2,.75,.85,.8)}
+  }
+  for(let i=0;i<1100;i++){
+   let x=(r()-.5)*60,z=(r()-.5)*65;
+   if(Math.abs(x)<2.5||((x+20)/7)**2+((z-6)/5)**2<1)continue;
+   let y=ground(x,z);
+   if(i%5===0){tube(land,"#607945",x,y+.11,z,.025,.22);ball(land,i%2?"#f5cd71":"#b698d7",x,y+.24,z,.1,.1,.1)}
+   else {let blade=cone(land,i%2?"#78964d":"#829b52",x,y+.09,z,.045,.2+r()*.13);blade.rotation.z=(r()-.5)*.35}
+  }
+  batchStatic(land);
+ }
+ function character(kind,photo="") {
+  let root=new T.Group(),body=group(root),colors=[
+   ["#286b86","#4ca5a8","#d4a752"],["#765397","#a58ac0","#d8b56b"],
+   ["#9b493b","#d07b53","#e4bc64"],["#316c83","#4f9aaf","#e9be64"]
+  ][kind];
+  const [coat,light,gold]=colors,skin="#d9a77c",dark="#3a3533";
+  let legs=[],arms=[];
+  for(let side of [-1,1]){
+   let leg=group(body);leg.position.set(side*.19,.88,0);legs.push(leg);
+   tube(leg,"#424b60",0,-.35,0,.14,.7);
+   box(leg,dark,0,-.78,.07,.28,.22,.48);
+   let arm=group(body);arm.position.set(side*.43,1.48,0);arms.push(arm);
+   tube(arm,coat,0,-.28,0,.15,.56);ball(arm,skin,0,-.59,0,.14);
+  }
+  cone(body,coat,0,1.17,0,.44,.78);
+  tube(body,gold,0,.91,0,.43,.09);
+  box(body,light,0,1.34,.28,.13,.4,.08);
+  let cape=box(body,coat,0,1.17,-.29,.67,.84,.12);cape.rotation.x=-.12;
+  ball(body,skin,0,1.86,0,.29,.33,.29);
+  ball(body,dark,0,2.03,-.07,.3,.22,.28);
+  tube(body,gold,0,2.05,0,.31,.08);
+  ball(body,light,0,2.18,-.02,.33,.19,.32);
+  for(let side of [-1,1])ball(body,"#292b30",side*.11,1.9,.255,.044,.054,.035);
+  if(kind!==3)box(body,"#b58b52",.43,1.03,.18,.22,.33,.12);
+  let faceMesh=null;
+  if(photo&&kind===3){
+   let loader=new T.TextureLoader();loader.load(photo,tex=>{
+    tex.colorSpace=T.SRGBColorSpace;
+    faceMesh=mesh(body,new T.PlaneGeometry(.34,.34),new T.MeshBasicMaterial({map:tex}),0,1.88,.276);
+   },undefined,()=>{});
+  }
+  return {root,animate(t,moving){
+   let w=moving?Math.sin(t*9)*.52:0;
+   legs[0].rotation.x=w;legs[1].rotation.x=-w;
+   arms[0].rotation.x=-w*.7;arms[1].rotation.x=w*.7;
+   body.position.y=moving?Math.abs(Math.sin(t*9))*.035:Math.sin(t*2)*.012;
+  }};
+ }
+ function portal() {
+  let root=new T.Group();
+  let ring=mesh(root,new T.TorusGeometry(1.3,.2,8,40),material("#bfa26b"),0,1.6,0);
+  let glow=mesh(root,new T.TorusGeometry(1.03,.07,8,48),material("#6eeaf4",{emissive:"#2796b0",emissiveIntensity:1.6}),0,1.6,.06);
+  let disc=mesh(root,new T.CircleGeometry(1.03,40),material("#53cde1",{emissive:"#168aa9",emissiveIntensity:.8,transparent:true,opacity:.38,side:T.DoubleSide}),0,1.6,0);
+  box(root,"#9e8a67",0,.1,0,3.1,.2,1.1);
+  return {root,animate(t,ready){glow.rotation.z=t*.5;disc.material.opacity=ready?.35+Math.sin(t*2)*.09:.08;root.visible=true;ring.rotation.z=Math.sin(t*.5)*.025}};
+ }
+ return {ground,createLandscape,character,portal};
+}
