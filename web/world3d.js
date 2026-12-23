@@ -1,5 +1,6 @@
 import * as T from "./vendor/three.module.min.js";
 import {makeSceneKit,districts,worldBounds,roads,landmarks} from "./world3d-scene.js?v=6";
+import {installAtlas} from "./world-atlas.js?v=1";
 
 const canvas=document.getElementById("world3d"),sceneEl=canvas.closest(".scene");
 const mode=document.getElementById("worldMode"),hint=document.getElementById("worldModeHint");
@@ -24,6 +25,11 @@ let yaw=.12,pitch=.23,distance=8,heading=Math.PI,hx=0,hz=21,active=false;
 let last=0,frames=0,drag=null;
 let jumpY=0,jumpV=0;
 const vector=new T.Vector3(),desired=new T.Vector3(),look=new T.Vector3();
+const atlas=installAtlas(()=>({
+ city:bridge.state().city?.city,positions,portal:portalPos,roads,districts,
+ x:hx,z:hz,heading,ready:bridge.state().portalReady
+}),{go:m=>{if(m.type==="npc"){let i=positions.findIndex(([x,z])=>x===m.x&&z===m.z);approachNpc(i)}else if(m.type==="portal"&&bridge.state().portalReady)approachPortal()}});
+document.getElementById("atlasOpen").onclick=()=>{if(active&&!bridge.state().modal)atlas.open()};
 function locateDistrict(index){
  district=index%4;let [cx,cz]=districts[district];
  positions=localNpcs.map(([x,z])=>[cx+x,cz+z]);portalPos=[cx,cz-25];
@@ -178,6 +184,7 @@ function project(el,x,y,z,enabled) {
  el.style.top=(-vector.y*.5+.5)*canvas.clientHeight+"px";
 }
 function update(dt,t) {
+ if(atlas.isOpen()){held.clear();target=null;route=[];renderer.render(scene,camera);return}
  const s=bridge.state();
  if(loadedKey!==s.track+":"+s.current){
   if(s.city||!loadedKey.startsWith(s.track+":"))rebuild(s);
@@ -272,7 +279,7 @@ function drawCompass(){
  const c=mapCtx,k=176/224,px=x=>12+(x-worldBounds.minX)*k,pz=z=>12+(z-worldBounds.minZ)*k;
  c.clearRect(0,0,200,200);c.fillStyle="#294b42";c.fillRect(0,0,200,200);
  c.save();c.beginPath();c.rect(12,12,176,176);c.clip();
- c.fillStyle="#365c49";c.fillRect(12,12,176,176);
+ c.drawImage(atlas.background(),12,12,176,176);
  const line=(points,color,width)=>{c.strokeStyle=color;c.lineWidth=width;c.lineJoin="round";c.beginPath();points.forEach(([x,z],i)=>i?c.lineTo(px(x),pz(z)):c.moveTo(px(x),pz(z)));c.stroke()};
  let river=[];for(let z=worldBounds.minZ;z<=worldBounds.maxZ;z+=4)river.push([54+Math.sin(z*.045)*5,z]);
  line(river,"#397b95",10*k);
@@ -291,6 +298,8 @@ function frame(now) {
 }
 const bindings={KeyW:"forward",ArrowUp:"forward",KeyS:"back",ArrowDown:"back",KeyA:"left",ArrowLeft:"left",KeyD:"right",ArrowRight:"right",ShiftLeft:"run",ShiftRight:"run"};
 window.addEventListener("keydown",e=>{
+ if(atlas.isOpen())return;
+ if(active&&e.code==="KeyM"&&!bridge.state().modal&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();atlas.open();return}
  if(!active||bridge.state().modal||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.target.isContentEditable)return;
  if(e.code==="Escape"&&game.classList.contains("immersive-world")){exitImmersive();return}
  if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)jump();return}
