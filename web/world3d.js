@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
-import {makeSceneKit,districts,worldBounds,roads,landmarks} from "./world3d-scene.js?v=6";
+import {makeSceneKit,districts,worldBounds,roads,landmarks} from "./world3d-scene.js?v=7";
 import {installAtlas} from "./world-atlas.js?v=1";
 
 const canvas=document.getElementById("world3d"),sceneEl=canvas.closest(".scene");
@@ -257,8 +257,9 @@ function update(dt,t) {
   npc.animate(t+i,false);
  });
  portal.animate(t,s.portalReady);
+ scene.userData.animateLife?.(t);
  action.textContent=s.progress>=3&&s.current===s.done?"Topshiriqlar":"Suhbat";
- let camDist=distance;
+ let camDist=distance+(moving&&held.has("run")?1.1:0);
  desired.set(hx+Math.sin(yaw)*camDist,kit.ground(hx,hz)+1.2+Math.sin(pitch)*camDist,hz+Math.cos(yaw)*camDist);
  camera.position.lerp(desired,1-Math.exp(-dt*9));
  look.lerp(new T.Vector3(hx,kit.ground(hx,hz)+1.65,hz),1-Math.exp(-dt*12));
