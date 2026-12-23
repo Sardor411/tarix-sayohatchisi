@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
-import {makeSceneKit,districts,worldBounds,roads,landmarks} from "./world3d-scene.js?v=8";
+import {makeSceneKit,districts,worldBounds,roads,landmarks} from "./world3d-scene.js?v=9";
 import {installAtlas} from "./world-atlas.js?v=1";
 
 const canvas=document.getElementById("world3d"),sceneEl=canvas.closest(".scene");
@@ -331,7 +331,7 @@ walkButton.onclick=walkToNext;
 mode.onclick=()=>setMode(!active);
 try {
  renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance"});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
  renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;

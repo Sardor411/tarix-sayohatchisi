@@ -1,4 +1,5 @@
 import {createTraveler} from "./hero-model.js?v=1";
+import {terrainPaint,movingWater,meadowGrass} from "./world-graphics.js?v=1";
 // The four districts share one continuous terrain and connected roads.
 export const districts=[[0,0],[108,0],[108,-108],[0,-108]];
 export const worldBounds={minX:-58,maxX:166,minZ:-166,maxZ:58};
@@ -297,12 +298,14 @@ export function makeSceneKit(T) {
     (state.track.includes("qadimgi-dunyo")||/yunon|rim respublikasi|rim imperiyasi/i.test(state.title))?"classic":
     /jahon-tarixi/.test(state.track)&&/fransiya|angliya|germaniya|italiya|yevropa|britaniya/i.test(state.title)?"europe":
     Number(state.track.split("-")[0])>=10?"modern":"silk";
-  scene.background=new T.Color("#a1d7e7");scene.fog=new T.FogExp2("#b6d1ce",.0048);
+  scene.background=new T.Color("#a1d7e7");scene.fog=new T.FogExp2("#bdd8df",.0042);
   let sky=new T.Mesh(new T.SphereGeometry(560,32,16),new T.MeshBasicMaterial({map:skyTexture(),side:T.BackSide,fog:false}));
   scene.add(sky);
-  let hemi=new T.HemisphereLight("#fff3dc","#7893a2",2.0);scene.add(hemi);
-  let sun=new T.DirectionalLight("#ffebc5",2.35);sun.position.set(20,36,14);sun.castShadow=true;
-  sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-34;sun.shadow.camera.right=34;
+  let hemi=new T.HemisphereLight("#fff3dc","#7893a2",1.7);scene.add(hemi);
+  let rim=new T.DirectionalLight("#b4def4",.5);rim.position.set(-20,18,-24);scene.add(rim);
+  let sun=new T.DirectionalLight("#ffebc5",2.55);sun.position.set(20,36,14);sun.castShadow=true;
+  const shadowSize=typeof window!=="undefined"&&window.devicePixelRatio<1.5?2048:1024;
+  sun.shadow.mapSize.set(shadowSize,shadowSize);sun.shadow.camera.left=-34;sun.shadow.camera.right=34;
   sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;sun.shadow.camera.far=100;sun.shadow.bias=-.0005;scene.add(sun);scene.add(sun.target);
   scene.userData.sun=sun;
   const land=new T.Group();scene.add(land);
@@ -317,8 +320,21 @@ export function makeSceneKit(T) {
    tint.setRGB(.72+v*.28,.79+v*.21,.68+v*.24);colors.push(tint.r,tint.g,tint.b);
   }
   terrain.setAttribute("color",new T.Float32BufferAttribute(colors,3));
-  mesh(land,terrain,material("#ffffff",{map:surfaceTexture(),flatShading:true,vertexColors:true}),0,0,0).castShadow=false;
+  mesh(land,terrain,material("#ffffff",{map:terrainPaint(T,style),flatShading:false,vertexColors:true}),0,0,0).castShadow=false;
   let r=rng(125+state.current*19+state.track.length);
+  function leafyTree(x,y,z,h,variant){
+   tube(land,"#705039",x,y+h*.27,z,.16,h*.54);
+   if(variant%3===0){
+    for(let j=0;j<3;j++)cone(land,j===2?"#72974f":"#4d7743",x,y+h*(.53+j*.2),z,.86-j*.17,h*.48);
+   }else{
+    let colors=["#507943","#668b4b","#7c9c55","#90aa62"];
+    for(let j=0;j<7;j++){
+     let a=j*2.39996+variant*.7,rad=j?(.48+j*.095):0;
+     ball(land,colors[(j+variant)%4],x+Math.cos(a)*rad,y+h*(.73+(j%3)*.09),
+      z+Math.sin(a)*rad,.82+(j%2)*.22,h*.22,.82+(j%2)*.22);
+    }
+   }
+  }
   // Irregular, terraced mountain ridges frame the horizon.
   const ridgeMat=material("#ffffff",{vertexColors:true,flatShading:true});
   const foothill=new T.Color("#668b78"),rockColor=new T.Color("#86979b"),snowColor=new T.Color("#dbe3df");
@@ -372,7 +388,7 @@ export function makeSceneKit(T) {
   }
   let riverGeo=new T.BufferGeometry();riverGeo.setAttribute("position",new T.Float32BufferAttribute(rv,3));
   riverGeo.setIndex(ri);riverGeo.computeVertexNormals();
-  mesh(land,riverGeo,material("#438d9b",{roughness:.27,metalness:.12,side:T.DoubleSide}),0,0,0).castShadow=false;
+  const water=movingWater(T,riverGeo);scene.add(water.mesh);
   for(let z=-170;z<62;z+=3.7){
    let x=riverX(z)+Math.sin(z*1.7)*2.5;
    box(land,"#8cb7b5",x,-.525,z,1.1,.025,.16);
@@ -460,10 +476,7 @@ export function makeSceneKit(T) {
    if((Math.abs(x)<17&&z>-29&&z<25)||Math.abs(x)<5||z<-31||Math.abs(x)>32||((x+20)/8)**2+((z-6)/6)**2<1)continue;
    if(Math.abs(z+24)<8&&Math.abs(x)>9&&Math.abs(x)<25)continue;
    let y=ground(x,z),h=2.2+r()*2.2;
-   tube(land,"#705039",x,y+h*.27,z,.16,h*.54);
-   if(i%3===0){cone(land,"#426d40",x,y+h*.7,z,.7,h*.95);ball(land,"#547c43",x,y+h*1.03,z,.43,.6,.43)}
-   else {ball(land,i%2?"#527d43":"#668947",x,y+h*.78,z,1.15,h*.38,1.15);
-    ball(land,"#739b51",x+.75,y+h*.82,z+.2,.75,.85,.8)}
+   leafyTree(x,y,z,h,i);
   }
   for(let i=0;i<1100;i++){
    let x=(r()-.5)*60,z=(r()-.5)*65;
@@ -491,10 +504,7 @@ export function makeSceneKit(T) {
     ball(land,"#8b9280",x,y+.35,z,1.1,.8,1.2);
     ball(land,"#a6a38a",x+.7,y+.2,z+.3,.6,.45,.7);
    }else{
-    tube(land,"#705039",x,y+h*.27,z,.16,h*.54);
-    if(i%3===0)cone(land,"#426d40",x,y+h*.7,z,.8,h*.95);
-    else {ball(land,"#527d43",x,y+h*.78,z,1.25,h*.38,1.25);
-     ball(land,"#739b51",x+.75,y+h*.82,z+.2,.75,.85,.8)}
+    leafyTree(x,y,z,h,i);
    }
   }
   // Optional landmarks give the valleys places to discover away from the roads.
@@ -528,6 +538,16 @@ export function makeSceneKit(T) {
   batchStatic(land);
   // Keep moving elements outside the static geometry batch.
   const life=new T.Group();scene.add(life);
+  const grassPoints=[];
+  for(let [cx,cz] of districts)for(let i=0;i<(style==="nile"?500:3500);i++){
+   let x=cx+(r()-.5)*62,z=cz+(r()-.5)*61;
+   if(Math.abs(x-cx)<3.2||roadDistance(x,z)<3||Math.abs(x-riverX(z))<7)continue;
+   if(districts.some(([a,b])=>Math.abs(x-a)<9&&Math.abs(z-(b-36))<5||
+    Math.abs(x-a+20)<6&&Math.abs(z-(b-22))<4||Math.abs(x-a-20)<6&&Math.abs(z-(b-22))<4))continue;
+   if(((x+20)/7)**2+((z-6)/5)**2<1)continue;
+   grassPoints.push([x,ground(x,z)+.015,z,.65+r()*.85]);
+  }
+  const grass=meadowGrass(T,grassPoints);life.add(grass.mesh);
   const motes=new T.InstancedMesh(new T.SphereGeometry(1,6,4),
    new T.MeshBasicMaterial({color:"#ffe4a0",transparent:true,opacity:.65,depthWrite:false}),100);
   life.add(motes);
@@ -545,6 +565,7 @@ export function makeSceneKit(T) {
    for(let j=0;j<4;j++)ball(drifting,vapor,x+(j-1.5)*3,y+Math.sin(j)*1.1,z,4+r()*3,1+r()*1.5,3);
   }
   scene.userData.animateLife=t=>{
+   water.tick(t);grass.tick(t);
    for(let i=0;i<seeds.length;i++){
     let [x,z,y,p]=seeds[i];dummy.position.set(x+Math.sin(t*.65+p)*1.2,ground(x,z)+.7+y+Math.sin(t*1.4+p)*.35,z+Math.cos(t*.5+p));
     dummy.scale.setScalar(.025+Math.max(0,Math.sin(t*2+p))*.035);dummy.updateMatrix();motes.setMatrixAt(i,dummy.matrix);
