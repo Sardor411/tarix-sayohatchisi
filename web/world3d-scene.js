@@ -1,3 +1,4 @@
+import {createTraveler} from "./hero-model.js?v=1";
 // The four districts share one continuous terrain and connected roads.
 export const districts=[[0,0],[108,0],[108,-108],[0,-108]];
 export const worldBounds={minX:-58,maxX:166,minZ:-166,maxZ:58};
@@ -554,79 +555,7 @@ export function makeSceneKit(T) {
   };
  }
 
- function character(kind,photo="") {
-  let root=new T.Group(),body=group(root),colors=[
-   ["#286b86","#4ca5a8","#d4a752"],["#765397","#a58ac0","#d8b56b"],
-   ["#9b493b","#d07b53","#e4bc64"],["#316c83","#4f9aaf","#e9be64"]
-  ][kind];
-  const [coat,light,gold]=colors,skin="#d9a77c",dark="#3a3533";
-  let legs=[],arms=[];
-  for(let side of [-1,1]){
-   let leg=group(body);leg.position.set(side*.19,.88,0);legs.push(leg);
-   tube(leg,"#424b60",0,-.35,0,.14,.7);
-   box(leg,dark,0,-.78,.07,.28,.22,.48);
-   let arm=group(body);arm.position.set(side*.43,1.48,0);arms.push(arm);
-   tube(arm,coat,0,-.28,0,.15,.56);ball(arm,skin,0,-.59,0,.14);
-  }
-  cone(body,coat,0,1.17,0,.44,.78);
-  tube(body,gold,0,.91,0,.43,.09);
-  box(body,light,0,1.34,.28,.13,.4,.08);
-  let cape=box(body,coat,0,1.17,-.29,.67,.84,.12);cape.rotation.x=-.12;
-  box(body,gold,0,.78,-.37,.66,.055,.08);
-  for(let side of [-1,1]){
-   box(body,light,side*.34,1.48,0,.19,.16,.39);
-   box(body,gold,side*.34,1.39,0,.2,.055,.39);
-   box(body,gold,side*.2,1.19,-.38,.04,.58,.035);
-  }
-  if(kind===3){
-   box(body,"#79543d",0,1.18,-.46,.48,.54,.24);
-   box(body,"#b78a50",0,1.37,-.6,.5,.18,.08);
-   box(body,"#e6bd70",0,1.24,-.65,.13,.11,.05);
-  }
-  ball(body,skin,0,1.86,0,.29,.33,.29);
-  ball(body,dark,0,2.03,-.07,.3,.22,.28);
-  tube(body,gold,0,2.05,0,.31,.08);
-  ball(body,light,0,2.18,-.02,.33,.19,.32);
-  tube(body,light,0,2.14,-.02,.32,.055);
-  box(body,gold,0,2.09,.29,.14,.12,.07);
-  if(kind===1||kind===2){
-   ball(body,light,0,2.3,-.07,.22,.14,.23);
-   box(body,gold,0,2.16,-.32,.16,.13,.12);
-  }
-  for(let side of [-1,1])ball(body,"#292b30",side*.11,1.9,.255,.044,.054,.035);
-  if(kind!==3)box(body,"#b58b52",.43,1.03,.18,.22,.33,.12);
-  let faceMesh=null;
-  // Sculpted eyes, hair and a moving scarf remain visible from every angle.
-  for(let side of [-1,1]){
-   ball(body,"#f7e4c6",side*.115,1.89,.267,.093,.082,.035);
-   ball(body,"#398492",side*.115,1.89,.294,.049,.067,.025);
-   ball(body,"#ffffff",side*.115-.014,1.92,.314,.017,.021,.012);
-   ball(body,skin,side*.29,1.84,0,.065,.105,.065);
-   let bang=ball(body,dark,side*.19,2.01,.21,.12,.17,.085);bang.rotation.z=side*.42;
-  }
-  tube(body,light,0,1.58,0,.29,.16);
-  let scarf=group(body);scarf.position.set(0,1.59,-.24);
-  box(scarf,light,0,-.27,-.11,.23,.55,.07);
-  box(scarf,gold,0,-.52,-.11,.23,.05,.075);
-    let contact=new T.Mesh(new T.CircleGeometry(1,24),
-     new T.MeshBasicMaterial({color:"#26352e",transparent:true,opacity:.24,depthWrite:false,side:T.DoubleSide}));
-    contact.rotation.x=-Math.PI/2;contact.scale.set(.39,.25,1);contact.position.y=.035;root.add(contact);
-  if(photo&&kind===3){
-   let loader=new T.TextureLoader();loader.load(photo,tex=>{
-    tex.colorSpace=T.SRGBColorSpace;
-    faceMesh=mesh(body,new T.PlaneGeometry(.34,.34),new T.MeshBasicMaterial({map:tex}),0,1.88,.276);
-   },undefined,()=>{});
-  }
-  return {root,animate(t,moving){
-   let w=moving?Math.sin(t*9)*.82:0;
-   legs[0].rotation.x=w;legs[1].rotation.x=-w;
-   arms[0].rotation.x=-w*.7;arms[1].rotation.x=w*.7;
-   body.position.y=moving?Math.abs(Math.sin(t*9))*.055:Math.sin(t*2)*.012;
-   body.rotation.z=moving?Math.sin(t*9)*.045:0;
-   scarf.rotation.x=.25+(moving?.65:.12)+Math.sin(t*5)*.12;
-
-  }};
- }
+ function character(kind,photo="") {return createTraveler(T,kind,photo)}
  function portal() {
   let root=new T.Group();
   let ring=mesh(root,new T.TorusGeometry(1.3,.2,8,40),material("#bfa26b"),0,1.6,0);

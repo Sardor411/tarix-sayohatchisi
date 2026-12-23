@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
-import {makeSceneKit,districts,worldBounds,roads,landmarks} from "./world3d-scene.js?v=7";
+import {makeSceneKit,districts,worldBounds,roads,landmarks} from "./world3d-scene.js?v=8";
 import {installAtlas} from "./world-atlas.js?v=1";
 
 const canvas=document.getElementById("world3d"),sceneEl=canvas.closest(".scene");
@@ -21,9 +21,9 @@ const immersiveButton=document.getElementById("worldImmersive"),game=sceneEl.clo
 const menuButton=document.getElementById("worldMenu");
 const held=new Set(),labelButtons=[];
 let renderer,scene,camera,kit,hero,npcs=[],portal,loadedKey="",photo="",target=null;
-let yaw=.12,pitch=.23,distance=8,heading=Math.PI,hx=0,hz=21,active=false;
+let yaw=.12,pitch=.23,distance=5.2,heading=Math.PI,hx=0,hz=21,active=false;
 let last=0,frames=0,drag=null;
-let jumpY=0,jumpV=0;
+let jumpY=0,jumpV=0,gliding=false;
 const vector=new T.Vector3(),desired=new T.Vector3(),look=new T.Vector3();
 const atlas=installAtlas(()=>({
  city:bridge.state().city?.city,positions,portal:portalPos,roads,districts,
@@ -80,8 +80,8 @@ function rebuild(s) {
  portal=kit.portal();portal.root.position.set(portalPos[0],kit.ground(...portalPos),portalPos[1]);scene.add(portal.root);
  loadedKey=s.track+":"+s.current;photo=s.photo||"";
  let [cx,cz]=districts[district];
- hx=cx;hz=cz+21;heading=Math.PI;yaw=.12;pitch=.23;distance=8;target=null;route=[];held.clear();
- camera.position.set(hx,3.2,hz+8);look.set(hx,1.65,hz);
+ hx=cx;hz=cz+21;heading=Math.PI;yaw=.12;pitch=.23;distance=5.2;target=null;route=[];held.clear();
+ camera.position.set(hx,2.9,hz+5.2);look.set(hx,1.65,hz);
  if(renderer)renderer.shadowMap.needsUpdate=true;
 }
 function resize() {
@@ -126,7 +126,7 @@ menuButton.onclick=()=>{
 document.addEventListener("fullscreenchange",()=>{
  if(!document.fullscreenElement&&game.classList.contains("immersive-world"))exitImmersive();
 });
-function jump(){if(active&&!bridge.state().modal&&!jumpY&&!jumpV)jumpV=4.5}
+function jump(){if(!active||bridge.state().modal)return;if(!jumpY&&!jumpV){jumpV=5.2;gliding=false}else if(jumpY>.25){gliding=!gliding;if(gliding)jumpV=0}}
 document.getElementById("worldJump").onclick=jump;
 function approachNpc(i) {
  if(!active)return;
@@ -230,7 +230,7 @@ function update(dt,t) {
   }
   let len=Math.hypot(dx,dz);
   if(len>.001){
-   let speed=dt*(held.has("run")?8:5.1),step=Math.min(speed,target?len:Infinity);
+   let speed=dt*(gliding?8:held.has("run")?8:5.1),step=Math.min(speed,target?len:Infinity);
    let nextX=Math.max(worldBounds.minX,Math.min(worldBounds.maxX,hx+dx/len*step));
    let nextZ=Math.max(worldBounds.minZ,Math.min(worldBounds.maxZ,hz+dz/len*step));
    if(target||route.length){hx=nextX;hz=nextZ}
@@ -241,7 +241,7 @@ function update(dt,t) {
    heading=Math.atan2(dx,dz);moving=true;
   }
  }
- if(jumpV||jumpY){jumpV-=12*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(!jumpY)jumpV=0}
+ if(jumpV||jumpY){jumpV=gliding?Math.max(-1.6,jumpV-4*dt):jumpV-12*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(!jumpY){jumpV=0;gliding=false}}
  hero.root.position.set(hx,kit.ground(hx,hz)+jumpY,hz);
  const sun=scene.userData.sun;
  sun.position.set(hx+20,36,hz+14);sun.target.position.set(hx,0,hz);
@@ -251,7 +251,7 @@ function update(dt,t) {
   locationTag.textContent=s.city?s.city.city+" · "+(dist<32?districtNames[nearest]:"Hududlar oralig‘i"):(dist<32?districtNames[nearest]:"Hududlar oralig‘i");
  }
  let delta=Math.atan2(Math.sin(heading-hero.root.rotation.y),Math.cos(heading-hero.root.rotation.y));
- hero.root.rotation.y+=delta*Math.min(1,dt*13);hero.animate(t,moving);
+ hero.root.rotation.y+=delta*Math.min(1,dt*13);hero.animate(t,moving,gliding);
  npcs.forEach((npc,i)=>{
   let [x,z]=positions[i];npc.root.rotation.y=Math.atan2(hx-x,hz-z);
   npc.animate(t+i,false);
@@ -259,9 +259,10 @@ function update(dt,t) {
  portal.animate(t,s.portalReady);
  scene.userData.animateLife?.(t);
  action.textContent=s.progress>=3&&s.current===s.done?"Topshiriqlar":"Suhbat";
- let camDist=distance+(moving&&held.has("run")?1.1:0);
+ let camDist=distance+(gliding?2: moving&&held.has("run")?1.1:0);
  desired.set(hx+Math.sin(yaw)*camDist,kit.ground(hx,hz)+1.2+Math.sin(pitch)*camDist,hz+Math.cos(yaw)*camDist);
  camera.position.lerp(desired,1-Math.exp(-dt*9));
+ let fov=gliding?65:moving&&held.has("run")?62:57;camera.fov+=(fov-camera.fov)*(1-Math.exp(-dt*5));camera.updateProjectionMatrix();
  look.lerp(new T.Vector3(hx,kit.ground(hx,hz)+1.65,hz),1-Math.exp(-dt*12));
  camera.lookAt(look);camera.updateMatrixWorld();
  npcs.forEach((npc,i)=>{
