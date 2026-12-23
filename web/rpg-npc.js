@@ -27,26 +27,42 @@ function lessonSpeech(entry,index){
 }
 function lessonRecap(entry,expanded=false){
  let pages=guidePages(entry,track,current);
+ let terms=typeof lessonTermStages==="function"?lessonTermStages(entry,pages):[[],[],[]];
  return '<details class="lesson-recap" '+(expanded?'open':'')+'><summary>Mavzuning barcha izohlari</summary>'+
   pages.map((p,i)=>'<section><b>'+esc(npcRoles[i])+' · '+esc(p.heading)+'</b><p>'+esc(p.text)+
-   '</p><button type="button" data-listen-stage="'+i+'">Eshitish</button></section>').join("")+'</details>';
+   '</p><button type="button" data-listen-stage="'+i+'">Eshitish</button>'+
+   terms[i].map(t=>'<p>'+esc(t.text)+'</p><button type="button" data-listen-term="'+t.id+'" data-audio-stage="'+t.audioStage+'">Eshitish</button>').join("")+
+   '</section>').join("")+'</details>';
 }
 function bindRecapVoice(){
  document.querySelectorAll("[data-listen-stage]").forEach(b=>b.onclick=()=>playNpcVoice(+b.dataset.listenStage));
+ document.querySelectorAll("[data-listen-term]").forEach(b=>b.onclick=()=>playNpcVoice(+b.dataset.audioStage,b.dataset.listenTerm));
 }
 function visitNpc(index=npcProgress()){
  if(modalOpen||warping||index<0||index>2)return;
  if(current>=save.done&&index>npcProgress()){fightHint("Avval oldingi NPC bilan suhbatlashing.");return}
  autoWalk=false;
- let e=track.entries[current],page=guidePages(e,track,current)[index];
+ let e=track.entries[current],pages=guidePages(e,track,current);
+ let terms=typeof lessonTermStages==="function"?lessonTermStages(e,pages)[index]:[];
+ let steps=[pages[index],...terms.map(t=>({heading:"Atama va misol",text:t.text,term:t}))];
  let review=current<save.done||index<npcProgress();
+ let opened=false;
+ function showStep(step){
+ let page=steps[step];
  let html='<div class="npc-speaker" id="npcSpeaker"><img src="npc-'+["historian","archivist","curator"][index]+'-v2.png" alt=""><div><small>TUSHUNTIRISH · '+(index+1)+'/3</small><h2>'+esc(npcRoles[index])+'</h2></div></div><h3>'+esc(e.title)+'</h3><div class="npc-speech"><b>'+esc(page.heading)+'</b><p>“'+esc(page.text)+'”</p></div><div class="voice-controls"><button id="voicePlay">Eshitish</button><button id="voiceReplay">Qayta eshitish</button><button id="voiceToggle">Ovozni o‘chirish</button></div><small id="voiceStatus" aria-live="polite"></small>'+guideVisual(e,track,current)+'<div class="actions"><button id="npcNext" class="gold">'+(review?'Yopish':index===2?'Tushuntirishni yakunlash':'Keyingi tushuntirish')+'</button><button id="cancel">Orqaga</button></div>';
  html=html.replace(/<img src="npc-[^"]+" alt="">/,'<span class="anime-portrait anime-portrait-'+index+'" aria-hidden="true"></span>');
  html=html.replace('<div class="actions">',lessonRecap(e)+'<div class="actions">');
- openModal(html);
- bindNpcVoice(index);bindRecapVoice();
- $("npcNext").onclick=()=>review?closeModal():completeReading(index);
+ if(steps.length>1)html=html.replace('<div class="npc-speech">','<small>Izoh '+(step+1)+' / '+steps.length+'</small><div class="npc-speech">');
+ if(step>0)html=html.replace('<div class="actions">','<div class="actions"><button id="previousStep">Oldingi izoh</button>');
+ if(step<steps.length-1)html=html.replace(/(<button id="npcNext" class="gold">).*?(<\/button>)/,'$1Keyingi izoh$2');
+ if(!opened){openModal(html);opened=true}else $("modalBody").innerHTML=html;
+ page.term?bindNpcVoice(page.term.audioStage,page.term.id):bindNpcVoice(index);
+ bindRecapVoice();
+ if(step>0)$("previousStep").onclick=()=>showStep(step-1);
+ $("npcNext").onclick=()=>step<steps.length-1?showStep(step+1):review?closeModal():completeReading(index);
  $("cancel").onclick=closeModal;
+ }
+ showStep(0);
 }
 function completeReading(i){
  if(current!==save.done||i!==npcProgress())return;

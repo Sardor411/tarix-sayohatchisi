@@ -100,6 +100,10 @@ const historyConcepts=[
  [/globallashuv|integratsiya/i,"Globallashuv","Globallashuv iqtisodiy, axborot va madaniy aloqalarning dunyo miqyosida kengayishidir. Bir hududdagi o‘zgarish boshqa mamlakatlarga ham ta’sir qilishi mumkin."]
 ];
 function guidePages(entry,track,index){
+ let expanded=typeof LESSON_EXPANSIONS!=="undefined"&&LESSON_EXPANSIONS[track.id]?.[index];
+ if(expanded)return expanded.map((text,i)=>({
+  heading:["Asosiy tushuntirish","Sabablar va misollar","Dalillar va xulosa"][i],text
+ }));
  if(track.grade===5&&typeof FIFTH_DETAILS!=="undefined"&&FIFTH_DETAILS[index]){
   return FIFTH_DETAILS[index].map((text,i)=>({
    heading:["Asosiy tushuntirish","Sabablar va misollar","Dalillar va xulosa"][i],text
