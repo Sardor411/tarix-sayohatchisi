@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
-import {makeSceneKit,districts} from "./world3d-scene.js?v=2";
+import {makeSceneKit,districts,worldBounds,roads,landmarks} from "./world3d-scene.js?v=4";
 
 const canvas=document.getElementById("world3d"),sceneEl=canvas.closest(".scene");
 const mode=document.getElementById("worldMode"),hint=document.getElementById("worldModeHint");
@@ -11,10 +11,13 @@ const compass=document.getElementById("worldCompass"),mapCtx=compass.getContext(
 const locationTag=document.getElementById("worldLocation");
 const districtNames=["Tarixiy maydon","Ko‘l bo‘yi","Gulzor","Tog‘ yo‘li"];
 const walkButton=document.getElementById("walkNext");
+const immersiveButton=document.getElementById("worldImmersive"),game=sceneEl.closest(".game");
+const menuButton=document.getElementById("worldMenu");
 const held=new Set(),labelButtons=[];
 let renderer,scene,camera,kit,hero,npcs=[],portal,loadedKey="",photo="",target=null;
-let yaw=.12,pitch=.36,distance=8,heading=Math.PI,hx=0,hz=21,active=false;
+let yaw=.12,pitch=.23,distance=8,heading=Math.PI,hx=0,hz=21,active=false;
 let last=0,frames=0,drag=null;
+let jumpY=0,jumpV=0;
 const vector=new T.Vector3(),desired=new T.Vector3(),look=new T.Vector3();
 function locateDistrict(index){
  district=index%4;let [cx,cz]=districts[district];
@@ -28,10 +31,18 @@ function placeDistrict(){
 function walkToNext(){
  let s=bridge.state();if(!active||s.modal||s.warping||!s.portalReady)return;
  let [cx,cz]=districts[district],next=(district+1)%4,[nx,nz]=districts[next];
- const links=[[[18,4],[38,8],[55,6]],[[76,-20],[76,-42]],[[49,-73],[28,-74]],[[-8,-51],[-10,-35]]];
  // Follow the connected roads to the next district's entrance.
- route=[[cx,cz],...links[district],[nx,nz],[nx,nz+21]];
+ route=[[cx,cz],...roads[district].slice(1),[nx,nz+21]];
  target=null;
+}
+function setDestination(destination){
+ let side=(x,z)=>x-(54+Math.sin(z*.045)*5);
+ if(side(hx,hz)*side(destination.x,destination.z)<0){
+  let z=[8,-116].sort((a,b)=>Math.hypot(hx-54,hz-a)+Math.hypot(destination.x-54,destination.z-a)
+   -Math.hypot(hx-54,hz-b)-Math.hypot(destination.x-54,destination.z-b))[0];
+  destination.via=side(hx,hz)<0?[[42,z],[66,z]]:[[66,z],[42,z]];
+ }
+ target=destination;
 }
 
 function disposeScene() {
@@ -58,8 +69,8 @@ function rebuild(s) {
  portal=kit.portal();portal.root.position.set(portalPos[0],kit.ground(...portalPos),portalPos[1]);scene.add(portal.root);
  loadedKey=s.track+":"+s.current;photo=s.photo||"";
  let [cx,cz]=districts[district];
- hx=cx;hz=cz+21;heading=Math.PI;yaw=.12;pitch=.36;distance=8;target=null;route=[];held.clear();
- camera.position.set(hx,4,hz+8);look.set(hx,1.25,hz);
+ hx=cx;hz=cz+21;heading=Math.PI;yaw=.12;pitch=.23;distance=8;target=null;route=[];held.clear();
+ camera.position.set(hx,3.2,hz+8);look.set(hx,1.65,hz);
  if(renderer)renderer.shadowMap.needsUpdate=true;
 }
 function resize() {
@@ -74,30 +85,59 @@ function setMode(on) {
  active=!!on;world.active=active;
  sceneEl.classList.toggle("world3d-ready",active);
  canvas.hidden=!active;labels.hidden=!active;controls.hidden=!active;
- compass.hidden=!active;locationTag.hidden=!active;walkButton.hidden=true;route=[];
+ compass.hidden=!active;locationTag.hidden=!active;immersiveButton.hidden=!active;menuButton.hidden=!active;walkButton.hidden=true;route=[];
+ if(!active&&game.classList.contains("immersive-world"))exitImmersive();
  mode.textContent=active?"2D rejimga o‘tish":"3D dunyoga o‘tish";
  hint.textContent=active?"WASD · yurish · sudrab kamera · E · suhbat":"2D xarita va boshqaruv";
  target=null;held.clear();drag=null;
  if(active){rebuild(bridge.state());resize()}else bridge.reset2d();
  try{localStorage.setItem("ts-world-mode",active?"3d":"2d")}catch{}
 }
+function exitImmersive(){
+ game.classList.remove("immersive-world");document.body.classList.remove("world-immersive-body");
+ immersiveButton.textContent="⛶ Katta ekran";
+ try{localStorage.setItem("ts-immersive","off")}catch{}
+ if(document.fullscreenElement===game)document.exitFullscreen().catch(()=>{});
+ resize();
+}
+function enterImmersive(){
+ game.classList.add("immersive-world");document.body.classList.add("world-immersive-body");
+ immersiveButton.textContent="⛶ Sahifaga qaytish";
+ try{localStorage.setItem("ts-immersive","on")}catch{}
+ resize();
+}
+immersiveButton.onclick=()=>{
+ if(game.classList.contains("immersive-world")){exitImmersive();return}
+ enterImmersive();
+};
+menuButton.onclick=()=>{
+ if(game.classList.contains("immersive-world"))exitImmersive();
+ document.querySelector("nav").scrollIntoView({behavior:"smooth",block:"start"});
+};
+document.addEventListener("fullscreenchange",()=>{
+ if(!document.fullscreenElement&&game.classList.contains("immersive-world"))exitImmersive();
+});
+function jump(){if(active&&!bridge.state().modal&&!jumpY&&!jumpV)jumpV=4.5}
+document.getElementById("worldJump").onclick=jump;
 function approachNpc(i) {
  if(!active)return;
  let s=bridge.state();if(s.modal||s.warping)return;
  if(i<0||i>2)return;
  if(s.current>=s.done&&i>s.progress){bridge.hint("Avval oldingi NPC bilan suhbatlashing.");return}
  route=[];const [x,z]=positions[i];
- target={x,z:z+1.6,kind:"npc",index:i};
+ setDestination({x,z:z+1.6,kind:"npc",index:i});
 }
 function approachPortal() {
  if(!active||!bridge.state().portalReady)return;
  route=[];
- target={x:portalPos[0],z:portalPos[1]+1.5,kind:"portal"};
+ setDestination({x:portalPos[0],z:portalPos[1]+1.5,kind:"portal"});
 }
 function interact() {
  if(!active)return;
  let s=bridge.state();if(s.modal||s.warping)return;
  if(s.portalReady&&Math.hypot(hx-portalPos[0],hz-portalPos[1])<3){approachPortal();return}
+ let sight=landmarks.find(l=>Math.hypot(hx-l.x,hz-l.z)<5.2);
+ if(sight){bridge.inspect(sight.name,sight.note);return}
  let near=positions.map(([x,z],i)=>[i,Math.hypot(hx-x,hz-z)]).sort((a,b)=>a[1]-b[1])[0];
  if(near[1]<3.3&&(near[0]<=s.progress||s.current<s.done)){target=null;bridge.visit(near[0]);return}
  if(s.progress<3)approachNpc(s.progress);
@@ -113,6 +153,11 @@ for(let i=0;i<3;i++){
 }
 let portalLabel=document.createElement("button");portalLabel.textContent="✦ Teleport";
 portalLabel.onclick=approachPortal;labels.appendChild(portalLabel);
+const landmarkLabels=landmarks.map(l=>{
+ let b=document.createElement("button");b.textContent="◇ "+l.name;
+ b.onclick=()=>{if(bridge.state().modal)return;route=[];setDestination({x:l.x,z:l.z+4.5,kind:"landmark",landmark:l})};
+ labels.appendChild(b);return b;
+});
 function project(el,x,y,z,enabled) {
  vector.set(x,y,z).project(camera);
  let visible=enabled&&vector.z>-1&&vector.z<1&&Math.abs(vector.x)<.95&&Math.abs(vector.y)<.95;
@@ -153,17 +198,21 @@ function update(dt,t) {
     if(!route.length)bridge.walkNext();
    }
   }else if(target){
-   dx=target.x-hx;dz=target.z-hz;
-   if(Math.hypot(dx,dz)<.55){
+   let [tx,tz]=target.via?.[0]||[target.x,target.z];
+   dx=tx-hx;dz=tz-hz;
+   if(Math.hypot(dx,dz)<.55&&target.via?.length){target.via.shift();dx=dz=0}
+   else if(Math.hypot(dx,dz)<.55){
     let done=target;target=null;dx=dz=0;
-    if(done.kind==="npc")bridge.visit(done.index);else bridge.travel();
+    if(done.kind==="npc")bridge.visit(done.index);
+    else if(done.kind==="landmark")bridge.inspect(done.landmark.name,done.landmark.note);
+    else bridge.travel();
    }
   }
   let len=Math.hypot(dx,dz);
   if(len>.001){
    let speed=dt*(held.has("run")?8:5.1),step=Math.min(speed,target?len:Infinity);
-   let nextX=Math.max(-40,Math.min(108,hx+dx/len*step));
-   let nextZ=Math.max(-108,Math.min(39,hz+dz/len*step));
+   let nextX=Math.max(worldBounds.minX,Math.min(worldBounds.maxX,hx+dx/len*step));
+   let nextZ=Math.max(worldBounds.minZ,Math.min(worldBounds.maxZ,hz+dz/len*step));
    if(target||route.length){hx=nextX;hz=nextZ}
    else {
     if(!kit.blocked(nextX,hz))hx=nextX;
@@ -172,7 +221,8 @@ function update(dt,t) {
    heading=Math.atan2(dx,dz);moving=true;
   }
  }
- hero.root.position.set(hx,kit.ground(hx,hz),hz);
+ if(jumpV||jumpY){jumpV-=12*dt;jumpY=Math.max(0,jumpY+jumpV*dt);if(!jumpY)jumpV=0}
+ hero.root.position.set(hx,kit.ground(hx,hz)+jumpY,hz);
  const sun=scene.userData.sun;
  sun.position.set(hx+20,36,hz+14);sun.target.position.set(hx,0,hz);
  if(frames%8===0){
@@ -191,23 +241,25 @@ function update(dt,t) {
  let camDist=distance;
  desired.set(hx+Math.sin(yaw)*camDist,kit.ground(hx,hz)+1.2+Math.sin(pitch)*camDist,hz+Math.cos(yaw)*camDist);
  camera.position.lerp(desired,1-Math.exp(-dt*9));
- look.lerp(new T.Vector3(hx,kit.ground(hx,hz)+1.22,hz),1-Math.exp(-dt*12));
+ look.lerp(new T.Vector3(hx,kit.ground(hx,hz)+1.65,hz),1-Math.exp(-dt*12));
  camera.lookAt(look);camera.updateMatrixWorld();
  npcs.forEach((npc,i)=>{
   let [x,z]=positions[i],b=labelButtons[i];b.classList.toggle("active",i===s.progress);
   project(b,x,kit.ground(x,z)+2.65,z,Math.hypot(hx-x,hz-z)<31);
  });
  project(portalLabel,portalPos[0],kit.ground(...portalPos)+3.35,portalPos[1],s.portalReady);
+ landmarks.forEach((l,i)=>project(landmarkLabels[i],l.x,kit.ground(l.x,l.z)+4,l.z,Math.hypot(hx-l.x,hz-l.z)<27));
  if(++frames%4===0)renderer.shadowMap.needsUpdate=true;
  if(frames%8===0)drawCompass();
  renderer.render(scene,camera);
 }
 function drawCompass(){
- const c=mapCtx,k=.76,px=x=>34+(x+10)*k,pz=z=>32+(z+68)*k;
+ const c=mapCtx,k=.57,px=x=>37+(x+10)*k,pz=z=>34+(z+108)*k;
  c.clearRect(0,0,144,144);c.fillStyle="#142333";c.fillRect(0,0,144,144);
  c.strokeStyle="#aa9563";c.lineWidth=2;c.beginPath();
  districts.forEach(([x,z],i)=>i?c.lineTo(px(x),pz(z)):c.moveTo(px(x),pz(z)));c.closePath();c.stroke();
  districts.forEach(([x,z],i)=>{c.fillStyle=i===district?"#f5ce75":"#709b9a";c.fillRect(px(x)-3,pz(z)-3,6,6)});
+ c.fillStyle="#cfad79";landmarks.forEach(l=>c.fillRect(px(l.x)-2,pz(l.z)-2,4,4));
  c.fillStyle="#ffffff";c.fillRect(px(hx)-2,pz(hz)-2,4,4);
  c.fillStyle="#e9d4a2";c.font="bold 10px monospace";c.fillText("N",68,13);
 }
@@ -219,6 +271,8 @@ function frame(now) {
 const bindings={KeyW:"forward",ArrowUp:"forward",KeyS:"back",ArrowDown:"back",KeyA:"left",ArrowLeft:"left",KeyD:"right",ArrowRight:"right",ShiftLeft:"run",ShiftRight:"run"};
 window.addEventListener("keydown",e=>{
  if(!active||bridge.state().modal||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.target.isContentEditable)return;
+ if(e.code==="Escape"&&game.classList.contains("immersive-world")){exitImmersive();return}
+ if(e.code==="Space"&&e.target.tagName!=="BUTTON"){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)jump();return}
  let key=bindings[e.code];
  if(key){e.preventDefault();e.stopImmediatePropagation();held.add(key);target=null}
  else if(e.code==="KeyE"){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)interact()}
@@ -250,10 +304,12 @@ try {
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.shadowMap.autoUpdate=false;
- camera=new T.PerspectiveCamera(57,1,.1,500);
+ camera=new T.PerspectiveCamera(57,1,.1,900);
  mode.disabled=false;
  let saved="3d";try{saved=localStorage.getItem("ts-world-mode")||"3d"}catch{}
  setMode(saved!=="2d");
+ let immersive="on";try{immersive=localStorage.getItem("ts-immersive")||"on"}catch{}
+ if(active&&immersive==="on")enterImmersive();
  if(!active){mode.textContent="3D dunyoga o‘tish";hint.textContent="2D xarita va boshqaruv"}
  new ResizeObserver(resize).observe(sceneEl);
  requestAnimationFrame(frame);

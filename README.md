@@ -5,7 +5,8 @@ Telegram Mini App uchun tarixiy sarguzasht o‘yini. O‘yin piksel uslubidagi o
 ## O‘yin tartibi
 
 - 3D rejimda WASD yoki strelkalar bilan yuring. Sichqoncha yoki barmoq bilan sudrab kamerani aylantiring. Sichqoncha g‘ildiragi kamerani yaqinlashtiradi. Telefonda ekrandagi yo‘nalish tugmalaridan foydalaning.
-- Ochiq olamda to‘rtta hudud yo‘llar orqali tutashgan. Kichik xaritada joylashuvingiz ko‘rinadi. Missiya tugagach keyingi hududga piyoda boring yoki teleportdan foydalaning. Mavzular tartibi saqlanadi.
+- Ochiq olamda to‘rtta hudud yo‘llar va daryo ko‘priklari orqali tutashgan. Xarobalar va kuzatuv minorasini o‘rganish mumkin. Kichik xaritada joylashuvingiz ko‘rinadi. Missiya tugagach keyingi hududga piyoda boring yoki teleportdan foydalaning. Mavzular tartibi saqlanadi.
+- 3D o‘yin dastlab oynani egallaydi. «Menyu» orqali sinf, fan, xarita, kolleksiya va klan bo‘limlariga qayting. Space bilan sakrang, Shift bilan tezroq yuring.
 - «2D rejimga o‘tish» tugmasi yonlama piksel rejimini ochadi. Unda A/D bilan yuriladi, Space bilan sakraladi. WebGL ishlamasa, o‘yin avtomatik 2D rejimda ochiladi.
 - Tarixchi, arxivchi va muzeyshunos bilan E tugmasi orqali suhbatlashing. Telefonda NPC ustiga yoki «Keyingi NPC» tugmasiga bosing.
 - Uchala NPC mavzuni tushuntiradi. Ko‘rgazmali sxemalarni ko‘rib chiqqach topshiriqlar ochiladi. Uch topshiriq tugagach daraja oshadi va 30 ball beriladi.

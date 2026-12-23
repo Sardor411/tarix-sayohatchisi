@@ -182,6 +182,11 @@ window.historyWorldBridge={
   portalReady:current<save.done&&current<topics.length-1,
   title:track.entries[current].title,subject:track.subject,photo:save.photo,track:track.id}),
  visit:i=>visitNpc(i),quiz:()=>startQuiz(),hint:s=>fightHint(s),
+ inspect:(name,note)=>{
+  if(modalOpen||warping)return;
+  openModal('<small>OCHIQ OLAM · USLUBIY MANZIL</small><h2>'+esc(name)+'</h2><p>'+esc(note)+'</p><button id="closeExplore">Yopish</button>');
+  $("closeExplore").onclick=closeModal;
+ },
  walkNext:()=>{
   if(modalOpen||warping||current>=save.done||current>=topics.length-1)return;
   current++;refresh();panel("map");

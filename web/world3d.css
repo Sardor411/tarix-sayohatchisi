@@ -24,4 +24,18 @@
 #walkNext[hidden]{display:none!important}
 #worldLocation{display:none;position:absolute;left:50%;bottom:10px;transform:translateX(-50%);padding:5px 11px;background:#152637df;color:#ffe2a2;border:1px solid #b19a69;border-radius:4px;font:700 12px/1.3 Georgia,serif;pointer-events:none;white-space:nowrap}
 .world3d-ready #worldLocation:not([hidden]){display:block}
+#worldImmersive{position:absolute;top:53px;right:12px;padding:6px 10px;background:#172a3be8;border:1px solid #bea273;color:#ffe6b5;border-radius:5px;font-size:12px;line-height:1.3}
+#worldImmersive[hidden]{display:none!important}
+#worldMenu{position:absolute;top:88px;right:12px;padding:6px 10px;background:#172a3be8;border:1px solid #bea273;color:#ffe6b5;border-radius:5px;font-size:12px;line-height:1.3}
+#worldMenu[hidden]{display:none!important}
+.world-actions{display:flex;gap:6px;align-items:end;pointer-events:auto}
+#worldJump{padding:8px 11px;background:#192b3bdc;border:1px solid #94adb8;color:#fff2cf;border-radius:8px}
+.world-immersive-body{overflow:hidden}
+.game.immersive-world{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;border:0;border-radius:0;background:#132332}
+.game.immersive-world .scene{flex:1;min-height:0;width:100%}
+.game.immersive-world .scene.world3d-ready #world{height:100%;width:100%}
+.game.immersive-world .gamebar,.game.immersive-world .world-mode{flex:none}
+.game.immersive-world .gamebar{padding:8px 12px}
+.game.immersive-world .world-mode{padding:5px 12px}
+@media(min-width:700px){.scene.world3d-ready #world{height:clamp(420px,70vh,800px)}}
 @media(max-width:550px){#worldCompass{width:74px;height:74px;right:9px;bottom:56px}}
