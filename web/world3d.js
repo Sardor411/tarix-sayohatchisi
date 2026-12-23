@@ -8,6 +8,11 @@ const action=document.getElementById("world3dAction"),bridge=window.historyWorld
 const localNpcs=[[-10,-3],[0,-13],[11,-3]];
 let positions=[],portalPos=[0,-25],district=0,route=[];
 const compass=document.getElementById("worldCompass"),mapCtx=compass.getContext("2d");
+const miniMap=document.getElementById("worldMiniMap"),miniToggle=document.getElementById("miniMapToggle"),miniBody=document.getElementById("miniMapBody");
+miniToggle.onclick=()=>{
+ miniBody.hidden=!miniBody.hidden;miniToggle.setAttribute("aria-expanded",String(!miniBody.hidden));
+ if(!miniBody.hidden)drawCompass();
+};
 const locationTag=document.getElementById("worldLocation");
 const districtNames=["Tarixiy maydon","Ko‘l bo‘yi","Gulzor","Tog‘ yo‘li"];
 const walkButton=document.getElementById("walkNext");
@@ -83,7 +88,7 @@ function setMode(on) {
  active=!!on;world.active=active;
  sceneEl.classList.toggle("world3d-ready",active);
  canvas.hidden=!active;labels.hidden=!active;controls.hidden=!active;
- compass.hidden=!active;locationTag.hidden=!active;immersiveButton.hidden=!active;menuButton.hidden=!active;walkButton.hidden=true;route=[];
+ compass.hidden=!active;miniMap.hidden=!active;locationTag.hidden=!active;immersiveButton.hidden=!active;menuButton.hidden=!active;walkButton.hidden=true;route=[];
  if(!active&&game.classList.contains("immersive-world"))exitImmersive();
  mode.textContent=active?"2D rejimga o‘tish":"3D dunyoga o‘tish";
  hint.textContent=active?"WASD · yurish · sudrab kamera · E · suhbat":"2D xarita va boshqaruv";
@@ -264,14 +269,20 @@ function update(dt,t) {
  renderer.render(scene,camera);
 }
 function drawCompass(){
- const c=mapCtx,k=.57,px=x=>37+(x+10)*k,pz=z=>34+(z+108)*k;
- c.clearRect(0,0,144,144);c.fillStyle="#142333";c.fillRect(0,0,144,144);
- c.strokeStyle="#aa9563";c.lineWidth=2;c.beginPath();
- districts.forEach(([x,z],i)=>i?c.lineTo(px(x),pz(z)):c.moveTo(px(x),pz(z)));c.closePath();c.stroke();
- districts.forEach(([x,z],i)=>{c.fillStyle=i===district?"#f5ce75":"#709b9a";c.fillRect(px(x)-3,pz(z)-3,6,6)});
- c.fillStyle="#cfad79";landmarks.forEach(l=>c.fillRect(px(l.x)-2,pz(l.z)-2,4,4));
- c.fillStyle="#ffffff";c.fillRect(px(hx)-2,pz(hz)-2,4,4);
- c.fillStyle="#e9d4a2";c.font="bold 10px monospace";c.fillText("N",68,13);
+ const c=mapCtx,k=176/224,px=x=>12+(x-worldBounds.minX)*k,pz=z=>12+(z-worldBounds.minZ)*k;
+ c.clearRect(0,0,200,200);c.fillStyle="#294b42";c.fillRect(0,0,200,200);
+ c.save();c.beginPath();c.rect(12,12,176,176);c.clip();
+ c.fillStyle="#365c49";c.fillRect(12,12,176,176);
+ const line=(points,color,width)=>{c.strokeStyle=color;c.lineWidth=width;c.lineJoin="round";c.beginPath();points.forEach(([x,z],i)=>i?c.lineTo(px(x),pz(z)):c.moveTo(px(x),pz(z)));c.stroke()};
+ let river=[];for(let z=worldBounds.minZ;z<=worldBounds.maxZ;z+=4)river.push([54+Math.sin(z*.045)*5,z]);
+ line(river,"#397b95",10*k);
+ roads.forEach(r=>line(r,"#c8ab78",2.5));
+ districts.forEach(([x,z],i)=>{c.fillStyle=i===district?"#e7bf75":"#819c78";c.fillRect(px(x)-4,pz(z)-4,8,8)});
+ const diamond=(x,z,color)=>{c.fillStyle=color;c.beginPath();c.moveTo(px(x),pz(z)-4);c.lineTo(px(x)+4,pz(z));c.lineTo(px(x),pz(z)+4);c.lineTo(px(x)-4,pz(z));c.closePath();c.fill()};
+ positions.forEach(([x,z],i)=>diamond(x,z,i===bridge.state().progress?"#ffe28c":"#7fe0df"));
+ c.strokeStyle="#e6aaff";c.lineWidth=2;c.beginPath();c.arc(px(portalPos[0]),pz(portalPos[1]),4,0,Math.PI*2);c.stroke();
+ c.save();c.translate(px(hx),pz(hz));c.rotate(-heading);c.fillStyle="#fff";c.strokeStyle="#122333";c.lineWidth=1.5;c.beginPath();c.moveTo(0,7);c.lineTo(-5,-4);c.lineTo(5,-4);c.closePath();c.fill();c.stroke();c.restore();c.restore();
+ c.fillStyle="#fff0c7";c.font="bold 10px sans-serif";c.fillText("N",96,10);
 }
 function frame(now) {
  let dt=last?Math.min(.05,(now-last)/1000):.016;last=now;
