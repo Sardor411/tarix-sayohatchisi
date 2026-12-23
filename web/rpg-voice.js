@@ -15,7 +15,7 @@ function playNpcVoice(stage){
  stopNpcVoice();
  if(!voiceEnabled){voiceStatus("Ovoz o‘chirilgan.");return}
  if(typeof Audio==="undefined")return;
- let audio=new Audio("audio/"+track.id+"/"+current+"-"+stage+".mp3?v=6");
+ let audio=new Audio("audio/"+track.id+"/"+current+"-"+stage+".mp3?v=7");
  lessonAudio=audio;
  audio.onplay=()=>{if(lessonAudio===audio)voiceStatus("NPC gapiryapti.",true)};
  audio.onpause=()=>{if(lessonAudio===audio)voiceStatus("Ovoz to‘xtatildi.")};

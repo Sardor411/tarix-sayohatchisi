@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
-import {makeSceneKit,districts,worldBounds,roads,landmarks} from "./world3d-scene.js?v=4";
+import {makeSceneKit,districts,worldBounds,roads,landmarks} from "./world3d-scene.js?v=5";
 
 const canvas=document.getElementById("world3d"),sceneEl=canvas.closest(".scene");
 const mode=document.getElementById("worldMode"),hint=document.getElementById("worldModeHint");
@@ -76,9 +76,7 @@ function rebuild(s) {
 function resize() {
  if(!active||!renderer)return;
  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
- // Render at a smaller resolution and let CSS upscale with nearest-neighbor filtering.
- const pixelSize=Math.max(2,Math.ceil(w/440));
- renderer.setSize(Math.max(1,Math.round(w/pixelSize)),Math.max(1,Math.round(h/pixelSize)),false);
+ renderer.setSize(w,h,false);
  camera.aspect=w/h;camera.updateProjectionMatrix();
 }
 function setMode(on) {
@@ -298,8 +296,8 @@ action.onclick=interact;
 walkButton.onclick=walkToNext;
 mode.onclick=()=>setMode(!active);
 try {
- renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:"high-performance"});
- renderer.setPixelRatio(1);
+ renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance"});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
  renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;

@@ -19,9 +19,28 @@ export function makeSceneKit(T) {
  const sphereGeo=new T.IcosahedronGeometry(1,1);
  const domeGeo=new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2);
  const mats=new Map(), archCache=new Map();
+ let facadeMaterial=null;
+ let treeMaterial=null;
+ const treePlane=new T.PlaneGeometry(1,1);
+ function illustratedTree(parent,x,y,z,h,angle) {
+  if(typeof Image==="undefined")return false;
+  if(!treeMaterial){
+   const map=new T.TextureLoader().load("anime-tree-v1.png",tex=>{
+    tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;
+   });
+   treeMaterial=new T.MeshBasicMaterial({map,alphaTest:.35,side:T.DoubleSide,toneMapped:false});
+  }
+  for(let a of [angle,angle+Math.PI/2]){
+   let tree=mesh(parent,treePlane,treeMaterial,x,y+h/2,z,h*.94,h,1);
+   tree.rotation.y=a;tree.castShadow=false;
+  }
+  return true;
+ }
+ const ramp=new T.DataTexture(new Uint8Array([65,65,65,255,135,135,135,255,210,210,210,255,255,255,255,255]),4,1,T.RGBAFormat);
+ ramp.minFilter=ramp.magFilter=T.NearestFilter;ramp.needsUpdate=true;
  function material(color,extra={}) {
   if(Object.keys(extra).length)return new T.MeshStandardMaterial({color,roughness:.82,...extra});
-  if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.86,flatShading:true}));
+  if(!mats.has(color))mats.set(color,new T.MeshToonMaterial({color,gradientMap:ramp}));
   return mats.get(color);
  }
  function mesh(parent,geo,mat,x,y,z,a=1,b=1,c=1) {
@@ -134,6 +153,13 @@ export function makeSceneKit(T) {
    tube(g,wall,0,5.35,-.65,2.05,1.2);
    dome(g,0,5.9,-.65,2.15,2.5,tile);
    tower(g,-6,1,wall,tile,7.1);tower(g,6,1,wall,tile,7.1);
+   if(typeof Image!=="undefined"){
+    if(!facadeMaterial){
+     let map=new T.TextureLoader().load("anime-madrasa-v1.png",t=>{t.colorSpace=T.SRGBColorSpace});
+     facadeMaterial=new T.MeshBasicMaterial({map,alphaTest:.25,side:T.FrontSide,toneMapped:false});
+    }
+    mesh(g,new T.PlaneGeometry(16.6,8.3),facadeMaterial,0,4.15,4.2).castShadow=false;
+   }
   }
   return g;
  }
@@ -158,13 +184,13 @@ export function makeSceneKit(T) {
   const c=document.createElement("canvas");c.width=c.height=256;let q=c.getContext("2d"),r=rng(81);
   q.fillStyle="#8fa55b";q.fillRect(0,0,256,256);
   for(let i=0;i<17000;i++){let v=r();q.fillStyle=v<.33?"#79934b":v<.66?"#a1b369":"#91a85e";q.fillRect(r()*256,r()*256,1+r()*3,1+r()*2)}
-  let tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(46,46);tex.magFilter=T.NearestFilter;tex.colorSpace=T.SRGBColorSpace;return tex;
+  let tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(32,32);tex.colorSpace=T.SRGBColorSpace;return tex;
  }
  function skyTexture() {
   const c=document.createElement("canvas");c.width=1024;c.height=512;let q=c.getContext("2d");
   let g=q.createLinearGradient(0,0,0,512);g.addColorStop(0,"#397fba");g.addColorStop(.48,"#a1d7e7");g.addColorStop(.68,"#e6dcb6");g.addColorStop(1,"#c8d2b0");q.fillStyle=g;q.fillRect(0,0,1024,512);
   let r=rng(947);for(let i=0;i<38;i++){let x=r()*1024,y=45+r()*165;q.fillStyle="rgba(255,249,228,.24)";q.beginPath();q.ellipse(x,y,16+r()*39,2+r()*5,0,0,Math.PI*2);q.fill()}
-  let t=new T.CanvasTexture(c);t.magFilter=T.NearestFilter;t.colorSpace=T.SRGBColorSpace;return t;
+  let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
  }
  function batchStatic(root) {
   root.updateMatrixWorld(true);
@@ -190,6 +216,15 @@ export function makeSceneKit(T) {
   scene.background=new T.Color("#a1d7e7");scene.fog=new T.FogExp2("#b6d1ce",.0048);
   let sky=new T.Mesh(new T.SphereGeometry(560,32,16),new T.MeshBasicMaterial({map:skyTexture(),side:T.BackSide,fog:false}));
   scene.add(sky);
+  if(typeof Image!=="undefined"){
+   let panorama=new T.TextureLoader().load("anime-panorama-v1.png",tex=>{
+    tex.colorSpace=T.SRGBColorSpace;tex.wrapS=T.MirroredRepeatWrapping;
+    tex.repeat.set(4,1);tex.anisotropy=4;
+   });
+   let backdrop=new T.Mesh(new T.CylinderGeometry(310,310,210,96,1,true),
+    new T.MeshBasicMaterial({map:panorama,side:T.BackSide,fog:false,toneMapped:false}));
+   backdrop.position.set(54,35,-54);scene.add(backdrop);
+  }
   let hemi=new T.HemisphereLight("#fff3dc","#7893a2",2.0);scene.add(hemi);
   let sun=new T.DirectionalLight("#ffebc5",2.35);sun.position.set(20,36,14);sun.castShadow=true;
   sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-34;sun.shadow.camera.right=34;
@@ -212,7 +247,7 @@ export function makeSceneKit(T) {
   // Irregular, terraced mountain ridges frame the horizon.
   const ridgeMat=material("#ffffff",{vertexColors:true,flatShading:true});
   const foothill=new T.Color("#668b78"),rockColor=new T.Color("#86979b"),snowColor=new T.Color("#dbe3df");
-  for(let i=0;i<20;i++){
+  for(let i=0;i<(typeof Image==="undefined"?20:0);i++){
    let a=i/20*Math.PI*2,dist=220+r()*22,x=54+Math.sin(a)*dist,z=-54+Math.cos(a)*dist;
    let h=42+r()*34,w=31+r()*19,seed=r()*20;
    let geo=new T.PlaneGeometry(2,2,16,16);geo.rotateX(-Math.PI/2);
@@ -230,7 +265,7 @@ export function makeSceneKit(T) {
   }
   // Stepped cloud shapes remain crisp at the game's pixel resolution.
   const cloudMat=new T.MeshBasicMaterial({color:"#e1e6d8"});
-  for(let i=0;i<14;i++){
+  for(let i=0;i<(typeof Image==="undefined"?14:0);i++){
    let a=i/14*Math.PI*2,x=54+Math.sin(a)*125,z=-54+Math.cos(a)*125,y=31+r()*17;
    for(let j=0;j<5;j++){
     let cloud=box(land,cloudMat,x+(j-2)*3,y+Math.max(0,2-Math.abs(j-2))*1.1,z,4+r()*3,1.3+r()*1.2,4);
@@ -348,6 +383,7 @@ export function makeSceneKit(T) {
    if((Math.abs(x)<17&&z>-29&&z<25)||Math.abs(x)<5||z<-31||Math.abs(x)>32||((x+20)/8)**2+((z-6)/6)**2<1)continue;
    if(Math.abs(z+24)<8&&Math.abs(x)>9&&Math.abs(x)<25)continue;
    let y=ground(x,z),h=2.2+r()*2.2;
+     if(i%3!==0&&illustratedTree(land,x,y,z,h*1.35,i*1.7))continue;
    tube(land,"#705039",x,y+h*.27,z,.16,h*.54);
    if(i%3===0){cone(land,"#426d40",x,y+h*.7,z,.7,h*.95);ball(land,"#547c43",x,y+h*1.03,z,.43,.6,.43)}
    else {ball(land,i%2?"#527d43":"#668947",x,y+h*.78,z,1.15,h*.38,1.15);
@@ -379,6 +415,7 @@ export function makeSceneKit(T) {
     ball(land,"#8b9280",x,y+.35,z,1.1,.8,1.2);
     ball(land,"#a6a38a",x+.7,y+.2,z+.3,.6,.45,.7);
    }else{
+      if(i%3!==0&&illustratedTree(land,x,y,z,h*1.3,i*1.7))continue;
     tube(land,"#705039",x,y+h*.27,z,.16,h*.54);
     if(i%3===0)cone(land,"#426d40",x,y+h*.7,z,.8,h*.95);
     else {ball(land,"#527d43",x,y+h*.78,z,1.25,h*.38,1.25);
@@ -415,6 +452,7 @@ export function makeSceneKit(T) {
   }
   batchStatic(land);
  }
+ let characterAtlas=null;
  function character(kind,photo="") {
   let root=new T.Group(),body=group(root),colors=[
    ["#286b86","#4ca5a8","#d4a752"],["#765397","#a58ac0","#d8b56b"],
@@ -456,7 +494,22 @@ export function makeSceneKit(T) {
   }
   for(let side of [-1,1])ball(body,"#292b30",side*.11,1.9,.255,.044,.054,.035);
   if(kind!==3)box(body,"#b58b52",.43,1.03,.18,.22,.33,.12);
-  let faceMesh=null;
+  let faceMesh=null,sprite=null;
+    let contact=new T.Mesh(new T.CircleGeometry(1,24),
+     new T.MeshBasicMaterial({color:"#26352e",transparent:true,opacity:.24,depthWrite:false,side:T.DoubleSide}));
+    contact.rotation.x=-Math.PI/2;contact.scale.set(.39,.25,1);contact.position.y=.035;root.add(contact);
+  if(!photo&&typeof Image!=="undefined"){
+   const rects=[[465,0,375,887],[915,0,350,887],[1340,0,395,887],[55,0,330,887]];
+   if(!characterAtlas)characterAtlas=new T.TextureLoader().load("anime-characters-v1.png",tex=>{
+    tex.colorSpace=T.SRGBColorSpace;tex.needsUpdate=true;
+   });
+   let [left,top,w,h]=rects[kind],map=characterAtlas.clone();
+   map.repeat.set(w/1774,h/887);map.offset.set(left/1774,1-(top+h)/887);
+   map.colorSpace=T.SRGBColorSpace;
+   sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,alphaTest:.25,depthWrite:true,toneMapped:false}));
+   sprite.center.set(.5,0);sprite.position.y=.02;sprite.scale.set(2.5*w/h,2.5,1);
+   root.add(sprite);body.visible=false;
+  }
   if(photo&&kind===3){
    let loader=new T.TextureLoader();loader.load(photo,tex=>{
     tex.colorSpace=T.SRGBColorSpace;
@@ -468,6 +521,10 @@ export function makeSceneKit(T) {
    legs[0].rotation.x=w;legs[1].rotation.x=-w;
    arms[0].rotation.x=-w*.7;arms[1].rotation.x=w*.7;
    body.position.y=moving?Math.abs(Math.sin(t*9))*.035:Math.sin(t*2)*.012;
+   if(sprite){
+    sprite.position.y=.02+(moving?Math.abs(Math.sin(t*9))*.065:Math.sin(t*2)*.012);
+    sprite.material.rotation=moving?Math.sin(t*9)*.018:0;
+   }
   }};
  }
  function portal() {

@@ -25,6 +25,15 @@ function lessonSpeech(entry,index){
  if(index===1)return sentences[1]||sentences[0];
  return sentences.join(" ");
 }
+function lessonRecap(entry,expanded=false){
+ let pages=guidePages(entry,track,current);
+ return '<details class="lesson-recap" '+(expanded?'open':'')+'><summary>Mavzuning barcha izohlari</summary>'+
+  pages.map((p,i)=>'<section><b>'+esc(npcRoles[i])+' · '+esc(p.heading)+'</b><p>'+esc(p.text)+
+   '</p><button type="button" data-listen-stage="'+i+'">Eshitish</button></section>').join("")+'</details>';
+}
+function bindRecapVoice(){
+ document.querySelectorAll("[data-listen-stage]").forEach(b=>b.onclick=()=>playNpcVoice(+b.dataset.listenStage));
+}
 function visitNpc(index=npcProgress()){
  if(modalOpen||warping||index<0||index>2)return;
  if(current>=save.done&&index>npcProgress()){fightHint("Avval oldingi NPC bilan suhbatlashing.");return}
@@ -32,8 +41,10 @@ function visitNpc(index=npcProgress()){
  let e=track.entries[current],page=guidePages(e,track,current)[index];
  let review=current<save.done||index<npcProgress();
  let html='<div class="npc-speaker" id="npcSpeaker"><img src="npc-'+["historian","archivist","curator"][index]+'-v2.png" alt=""><div><small>TUSHUNTIRISH · '+(index+1)+'/3</small><h2>'+esc(npcRoles[index])+'</h2></div></div><h3>'+esc(e.title)+'</h3><div class="npc-speech"><b>'+esc(page.heading)+'</b><p>“'+esc(page.text)+'”</p></div><div class="voice-controls"><button id="voicePlay">Eshitish</button><button id="voiceReplay">Qayta eshitish</button><button id="voiceToggle">Ovozni o‘chirish</button></div><small id="voiceStatus" aria-live="polite"></small>'+guideVisual(e,track,current)+'<div class="actions"><button id="npcNext" class="gold">'+(review?'Yopish':index===2?'Tushuntirishni yakunlash':'Keyingi tushuntirish')+'</button><button id="cancel">Orqaga</button></div>';
+ html=html.replace(/<img src="npc-[^"]+" alt="">/,'<span class="anime-portrait anime-portrait-'+index+'" aria-hidden="true"></span>');
+ html=html.replace('<div class="actions">',lessonRecap(e)+'<div class="actions">');
  openModal(html);
- bindNpcVoice(index);
+ bindNpcVoice(index);bindRecapVoice();
  $("npcNext").onclick=()=>review?closeModal():completeReading(index);
  $("cancel").onclick=closeModal;
 }
@@ -42,7 +53,8 @@ function completeReading(i){
  stopNpcVoice();
  save.reading[current]=i+1;persist();
  if(i===2){
-  $("modalBody").innerHTML='<small>DARS TUGADI</small><h2>Mavzu tushuntirildi</h2><p>Endi uchta topshiriq orqali bilimlaringizni tekshiring.</p><button id="startQuiz" class="gold">Topshiriqlarni boshlash</button><button id="cancel">Yopish</button>';
+  $("modalBody").innerHTML='<small>DARS TUGADI</small><h2>Mavzu tushuntirildi</h2><p>Endi uchta topshiriq orqali bilimlaringizni tekshiring.</p>'+lessonRecap(track.entries[current],true)+'<small id="voiceStatus" aria-live="polite"></small><button id="startQuiz" class="gold">Topshiriqlarni boshlash</button><button id="cancel">Yopish</button>';
+  bindRecapVoice();
   $("startQuiz").onclick=()=>{question(quizProgress())};
   $("cancel").onclick=closeModal;return;
  }

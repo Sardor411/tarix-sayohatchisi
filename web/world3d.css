@@ -1,6 +1,6 @@
 .world-mode{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;background:#182737;color:#b9cbd2;font-size:12px}
 .world-mode button{font-size:13px;padding:7px 12px}
-.scene #world3d{display:none;position:absolute;inset:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated;outline:none}
+.scene #world3d{display:none;position:absolute;inset:0;width:100%;height:100%;touch-action:none;image-rendering:auto;outline:none}
 .scene.world3d-ready #world{display:block;width:100%;height:clamp(330px,55vw,590px);visibility:hidden}
 .scene.world3d-ready #world3d{display:block}
 .scene.world3d-ready .npc-labels,.scene.world3d-ready .controls{display:none}
@@ -21,6 +21,16 @@
 .world3d-ready #worldCompass:not([hidden]){display:block}
 .world3d-ready{outline:1px solid #9f8250;outline-offset:-3px}
 .world3d-ready .hud{border:1px solid #bda46d;box-shadow:0 3px 0 #111d29aa}
+.world3d-ready .hud,.world3d-ready #level{background:#172c40e8;backdrop-filter:blur(8px)}
+.anime-portrait{display:block;flex:none;width:48px;height:64px;border:1px solid #a48b61;border-radius:7px;background-color:#233b50;background-image:url("anime-characters-v1.png");background-size:1200% auto;background-repeat:no-repeat}
+.anime-portrait-0{background-position:36.5% 0}
+.anime-portrait-1{background-position:62% 0}
+.anime-portrait-2{background-position:89% 0}
+.npc-speaker.speaking .anime-portrait{animation:voice-glow .8s ease-in-out infinite alternate}
+.lesson-recap{margin:14px 0;border:1px solid #506579;border-radius:8px;padding:10px 13px;background:#142333}
+.lesson-recap summary{cursor:pointer;color:#ffe0a1;font-weight:700}
+.lesson-recap section{padding:8px 0;border-bottom:1px solid #35495b}
+.lesson-recap section:last-child{border:0}
 #walkNext[hidden]{display:none!important}
 #worldLocation{display:none;position:absolute;left:50%;bottom:10px;transform:translateX(-50%);padding:5px 11px;background:#152637df;color:#ffe2a2;border:1px solid #b19a69;border-radius:4px;font:700 12px/1.3 Georgia,serif;pointer-events:none;white-space:nowrap}
 .world3d-ready #worldLocation:not([hidden]){display:block}

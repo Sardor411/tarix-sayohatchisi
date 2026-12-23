@@ -17,7 +17,7 @@ vm.createContext(context);
 vm.runInContext(fs.readFileSync("web/rpg-voice.js","utf8"),context);
 const run=s=>vm.runInContext(s,context);
 run("bindNpcVoice(0)");
-assert.equal(last.src,"audio/"+clips[0].track+"/0-0.mp3?v=6");
+assert.equal(last.src,"audio/"+clips[0].track+"/0-0.mp3?v=7");
 $("voicePlay").onclick();assert(last.paused);
 $("voicePlay").onclick();assert(!last.paused);
 $("voiceToggle").onclick();assert(last.paused);
