@@ -2,6 +2,8 @@ import * as T from "./vendor/three.module.min.js";
 import {makeSceneKit,districts,worldBounds,roads,landmarks} from "./world3d-scene.js?v=9";
 import {installAtlas} from "./world-atlas.js?v=1";
 
+import {createCinematicRenderer} from "./cinematic-renderer.js?v=1";
+
 const canvas=document.getElementById("world3d"),sceneEl=canvas.closest(".scene");
 const mode=document.getElementById("worldMode"),hint=document.getElementById("worldModeHint");
 const labels=document.getElementById("world3dLabels"),controls=document.getElementById("world3dControls");
@@ -21,6 +23,31 @@ const immersiveButton=document.getElementById("worldImmersive"),game=sceneEl.clo
 const menuButton=document.getElementById("worldMenu");
 const held=new Set(),labelButtons=[];
 let renderer,scene,camera,kit,hero,npcs=[],portal,loadedKey="",photo="",target=null;
+let cinematic=null,quality="ultra";
+const qualitySelect=document.getElementById("renderQuality");
+try{quality=localStorage.getItem("ts-render-quality")||"ultra"}catch{}
+if(!["ultra","high","performance"].includes(quality))quality="ultra";
+qualitySelect.value=quality;
+function applyQuality(){
+ if(!renderer)return;
+ cinematic?.dispose();cinematic=null;
+ let ratio=window.devicePixelRatio||1;
+ renderer.setPixelRatio(quality==="ultra"?Math.min(2,Math.max(1.5,ratio)):quality==="high"?Math.min(1.5,ratio):Math.min(1,ratio));
+ if(quality!=="performance"){
+  try{cinematic=createCinematicRenderer(T,renderer,quality)}catch(error){console.warn("Render effekti yoqilmadi",error)}
+ }
+ if(scene?.userData.sun){
+  let shadow=scene.userData.sun.shadow;
+  let n=quality==="ultra"?Math.min(4096,renderer.capabilities.maxTextureSize):quality==="high"?2048:1024;
+  if(shadow.map){shadow.map.dispose();shadow.map=null}
+  shadow.mapSize.set(n,n);renderer.shadowMap.needsUpdate=true;
+ }
+ resize();
+}
+qualitySelect.onchange=()=>{
+ quality=qualitySelect.value;try{localStorage.setItem("ts-render-quality",quality)}catch{}
+ applyQuality();
+};
 let yaw=.12,pitch=.23,distance=5.2,heading=Math.PI,hx=0,hz=21,active=false;
 let last=0,frames=0,drag=null;
 let jumpY=0,jumpV=0,gliding=false;
@@ -83,6 +110,7 @@ function rebuild(s) {
  hx=cx;hz=cz+21;heading=Math.PI;yaw=.12;pitch=.23;distance=5.2;target=null;route=[];held.clear();
  camera.position.set(hx,2.9,hz+5.2);look.set(hx,1.65,hz);
  if(renderer)renderer.shadowMap.needsUpdate=true;
+ if(renderer)applyQuality();
 }
 function resize() {
  if(!active||!renderer)return;
@@ -184,7 +212,7 @@ function project(el,x,y,z,enabled) {
  el.style.top=(-vector.y*.5+.5)*canvas.clientHeight+"px";
 }
 function update(dt,t) {
- if(atlas.isOpen()){held.clear();target=null;route=[];renderer.render(scene,camera);return}
+ if(atlas.isOpen()){held.clear();target=null;route=[];if(cinematic)cinematic.render(scene,camera);else renderer.render(scene,camera);return}
  const s=bridge.state();
  if(loadedKey!==s.track+":"+s.current){
   if(s.city||!loadedKey.startsWith(s.track+":"))rebuild(s);
@@ -273,7 +301,7 @@ function update(dt,t) {
  let [cx,cz]=districts[district];cityLabel.textContent=s.city?"◇ "+s.city.building:"";
  project(cityLabel,cx,kit.ground(cx,cz-36)+8,cz-36,!!s.city&&Math.hypot(hx-cx,hz-(cz-36))<40);
  landmarks.forEach((l,i)=>project(landmarkLabels[i],l.x,kit.ground(l.x,l.z)+4,l.z,!s.city&&Math.hypot(hx-l.x,hz-l.z)<27));
- if(++frames%4===0)renderer.shadowMap.needsUpdate=true;
+ if(++frames%(quality==="ultra"?1:4)===0)renderer.shadowMap.needsUpdate=true;
  if(frames%8===0)drawCompass();
  renderer.render(scene,camera);
 }
@@ -337,6 +365,7 @@ try {
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.shadowMap.autoUpdate=false;
  camera=new T.PerspectiveCamera(57,1,.1,900);
+ applyQuality();
  mode.disabled=false;
  let saved="3d";try{saved=localStorage.getItem("ts-world-mode")||"3d"}catch{}
  setMode(saved!=="2d");
