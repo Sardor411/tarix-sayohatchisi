@@ -108,6 +108,13 @@ export function makeSceneKit(T) {
    roof.rotation.z=Math.PI/2;roof.rotation.x=Math.PI/2;
    box(g,"#ad8862",4.6,6,0,1.1,3,1.1);
    box(g,"#d1b282",4.6,7.5,0,1.45,.3,1.45);
+  } else if(style==="east"){
+   for(let i=0;i<4;i++){
+    let w=12-i*2.2,y=i*1.85;
+    box(g,"#aa6949",0,y+.7,0,w*.72,1.4,w*.57);
+    box(g,"#466e69",0,y+1.42,0,w,.25,w*.75);
+    box(g,"#365651",0,y+1.67,0,w*.82,.25,w*.6);
+   }
   } else if(style==="modern"){
    box(g,"#9caaab",0,.24,0,13.8,.48,6.8);
    box(g,"#d6c6a4",0,2.8,0,13,5.2,6);
@@ -163,6 +170,91 @@ export function makeSceneKit(T) {
   }
   return g;
  }
+ // Stylised architectural models. Their names and positions come from the
+ // lesson's city record; the surrounding streets remain freely walkable.
+ function historicBuilding(parent,x,z,city,scale=1) {
+  if(city.shape==="silk")return building(parent,x,z,"silk",scale);
+  const g=group(parent);g.position.set(x,0,z);g.scale.setScalar(scale);
+  const stone="#c5a16b",light="#ead1a0",dark="#806747",tile="#398c96";
+  switch(city.shape){
+   case "pyramid":
+    for(let i=0;i<14;i++){
+     let w=14-i*.94;
+     box(g,i%3?stone:light,0,.28+i*.55,0,w,.56,w);
+    }break;
+   case "temple":
+   case "classic":
+    for(let i=0;i<3;i++)box(g,i%2?stone:light,0,.15+i*.27,0,15-i*.6,.3,8-i*.4);
+    for(let xx=-5.7;xx<=5.8;xx+=2.3)for(let zz of [-2.8,2.8]){
+     tube(g,light,xx,3.25,zz,.43,4.7);box(g,stone,xx,5.55,zz,1.1,.4,1.1);
+    }
+    box(g,light,0,5.95,0,14,.6,7.2);
+    let roof=mesh(g,new T.CylinderGeometry(1,1,1,3),stone,0,6.8,0,7.4,1.3,4);
+    roof.rotation.y=Math.PI/2;break;
+   case "tower":
+    box(g,stone,0,.3,0,6,.6,6);
+    for(let i=0;i<7;i++){
+     let r=2.2-i*.22;
+     tube(g,i%2?stone:light,0,.8+i*1.15,0,r,1.15);
+     tube(g,dark,0,1.35+i*1.15,0,r*1.09,.14);
+    }
+    break;
+   case "dome":
+    box(g,stone,0,2.2,0,10,4.4,8);
+    box(g,light,0,4.4,0,10.4,.4,8.4);
+    arch(g,0,.05,4.05,2.5,3.8,dark);
+    tube(g,light,0,4.9,0,3.2,1);
+    dome(g,0,5.3,0,3.25,3.4,tile);break;
+   case "gate":
+    box(g,stone,0,1.7,0,14,3.4,5);
+    box(g,light,0,3.4,0,14.5,.3,5.4);
+    box(g,tile,0,3.4,1.5,5.5,6.8,2.8);
+    arch(g,0,.1,3,3.1,5.6,dark);
+    arch(g,0,.1,3.2,3.6,6.1,light,.25);
+    for(let xx of [-5,-3.8,3.8,5])arch(g,xx,.6,2.55,.8,2.1,dark);
+    break;
+   case "fort":
+    box(g,stone,0,2.1,0,14,4.2,7);
+    box(g,dark,0,4.15,0,14.4,.25,7.4);
+    for(let xx=-6.5;xx<=6.5;xx+=1.4)for(let zz of [-3.3,3.3])
+     box(g,light,xx,4.7,zz,.75,.9,.75);
+    arch(g,0,0,3.53,2.5,3.5,dark);
+    for(let xx of [-6,6])tube(g,stone,xx,2.7,3.1,1.1,5.4);
+    break;
+   case "pagoda":
+    for(let i=0;i<4;i++){
+     let w=11-i*2,y=i*1.75;
+     box(g,light,0,y+.65,0,w*.75,1.3,w*.65);
+     box(g,"#a95039",0,y+1.38,0,w,.26,w*.85);
+     box(g,"#74493c",0,y+1.59,0,w*.8,.2,w*.68);
+    }break;
+   case "modern":
+    box(g,light,0,3.4,0,13,6.8,7);
+    for(let yy=1;yy<6.5;yy+=1.15)for(let xx=-5.5;xx<=5.5;xx+=1.5)
+     box(g,"#507a88",xx,yy,3.53,1.05,.72,.12);
+    box(g,stone,0,6.8,0,13.6,.35,7.5);break;
+   case "arena":
+    for(let level=0;level<3;level++){
+     let ring=mesh(g,new T.CylinderGeometry(1,1,1,32),level%2?stone:light,0,1+level*1.65,0,7.2,1.7,4.6);
+     for(let j=0;j<20;j++){
+      let a=j*Math.PI/10;
+      box(g,dark,Math.sin(a)*7.08,1+level*1.65,Math.cos(a)*4.5,.65,1,.35);
+     }
+    }break;
+   case "pavilion":
+    box(g,stone,0,.35,0,13,.7,7);
+    for(let xx of [-5,-2.5,2.5,5])for(let zz of [-2.5,2.5])tube(g,light,xx,2.8,zz,.35,4.2);
+    box(g,stone,0,5.1,0,13.5,.45,7.5);
+    box(g,dark,0,5.5,0,12,.35,6.5);
+    box(g,light,0,5.85,0,10.5,.4,5.6);break;
+   case "cube":
+    box(g,"#36323a",0,3.3,0,7,6.6,7);
+    box(g,"#d5ae58",0,5.1,0,7.05,.5,7.05);break;
+   default:
+    return building(parent,x,z,city.shape==="europe"?"europe":"silk",scale);
+  }
+  return g;
+ }
  const sin=Math.sin,cos=Math.cos;
  const smooth=(a,b,v)=>{let t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
  const ground=(x,z)=>{
@@ -209,14 +301,21 @@ export function makeSceneKit(T) {
   }
  }
  function createLandscape(scene,state) {
-  const style=/misr|nil vodiysi|piramida/i.test(state.title)?"nile":
+  const style=state.city?(
+   ["O‘zbekiston","Turkmaniston","Tojikiston","Afg‘oniston"].includes(state.city.country)?"silk":
+   state.city.country==="Misr"?"nile":
+   ["Xitoy","Yaponiya","Janubiy Koreya","Vyetnam","Indoneziya","Tailand"].includes(state.city.country)?"east":
+   ["Iroq","Suriya","Eron","Saudiya Arabistoni","Turkiya","Quddus","Hindiston"].includes(state.city.country)?"silk":
+   ["Yunoniston","Italiya"].includes(state.city.country)?"classic":
+   ["Fransiya","Germaniya","Buyuk Britaniya","Ispaniya","Portugaliya","Avstriya","Belgiya"].includes(state.city.country)?"europe":"modern"
+  ):/misr|nil vodiysi|piramida/i.test(state.title)?"nile":
     (state.track.includes("qadimgi-dunyo")||/yunon|rim respublikasi|rim imperiyasi/i.test(state.title))?"classic":
     /jahon-tarixi/.test(state.track)&&/fransiya|angliya|germaniya|italiya|yevropa|britaniya/i.test(state.title)?"europe":
     Number(state.track.split("-")[0])>=10?"modern":"silk";
   scene.background=new T.Color("#a1d7e7");scene.fog=new T.FogExp2("#b6d1ce",.0048);
   let sky=new T.Mesh(new T.SphereGeometry(560,32,16),new T.MeshBasicMaterial({map:skyTexture(),side:T.BackSide,fog:false}));
   scene.add(sky);
-  if(typeof Image!=="undefined"){
+  if(typeof Image!=="undefined"&&(!state.city||["O‘zbekiston","Turkmaniston","Tojikiston","Afg‘oniston"].includes(state.city.country))){
    let panorama=new T.TextureLoader().load("anime-panorama-v1.png",tex=>{
     tex.colorSpace=T.SRGBColorSpace;tex.wrapS=T.MirroredRepeatWrapping;
     tex.repeat.set(4,1);tex.anisotropy=4;
@@ -315,7 +414,8 @@ export function makeSceneKit(T) {
    path([[cx,cz+9],[cx-6,cz+4],[cx-10,cz-3]],2.1,"#c6ad78");
    path([[cx,cz+9],[cx+6,cz+4],[cx+11,cz-3]],2.1,"#c6ad78");
    let variant=districts.findIndex(([x,z])=>x===cx&&z===cz);
-   building(land,cx,cz-36,style,variant===1 ? .9 : variant===2 ? 1.25 : 1.05);
+   if(state.city&&variant===state.current%4)historicBuilding(land,cx,cz-36,state.city,1.05);
+   else building(land,cx,cz-36,style,variant===1 ? .9 : variant===2 ? 1.25 : 1.05);
    building(land,cx-20,cz-22,style,variant===1 ? .62 : .78);
    building(land,cx+20,cz-22,style,variant===2 ? .63 : .78);
    if(variant===1||variant===3){
@@ -361,9 +461,10 @@ export function makeSceneKit(T) {
    for(let x of [-1.9,1.9])box(land,"#aa966b",x,ground(x,z)+.08,z,.26,.13,.78);
    if(r()>.34)box(land,r()>.5?"#cfb989":"#baa374",(r()-.5)*2.6,.19,z,.6,.045,.42);
   }
-  building(land,0,-36,style,1.1);
+  if(state.city&&state.current%4===0)historicBuilding(land,0,-36,state.city,1.1);
+  else building(land,0,-36,style,1.1);
   building(land,-20,-22,style,.78);building(land,20,-22,style,.78);
-  if(style==="nile"){
+  if(style==="nile"&&!state.city){
    for(let i=0;i<2;i++){
     let pyramid=mesh(land,new T.ConeGeometry(1,1,4),"#c8a46a",i?30:-32,5,-38,11-i*3,14-i*3,11-i*3);
     pyramid.rotation.y=Math.PI/4;
@@ -423,7 +524,7 @@ export function makeSceneKit(T) {
    }
   }
   // Optional landmarks give the valleys places to discover away from the roads.
-  for(let [i,l] of landmarks.entries()){
+  for(let [i,l] of (state.city?[]:landmarks).entries()){
    let g=group(land);g.position.set(l.x,ground(l.x,l.z),l.z);
    if(i===1){
     for(let j=0;j<3;j++)tube(g,"#9d8a66",0,.22+j*.3,0,4-j*.7,.42);

@@ -1,57 +1,25 @@
 "use strict";
-// Landmark choices are based on explicit place names in lesson titles.
-const landmarksCatalog=[
- [/misr|nil vodiysi|piramida/i,"Giza","Xufu piramidasi","pyramid"],
- [/bobil|mesopotamiya/i,"Bobil","Ishtar darvozasi","gate"],
- [/afina|yunon/i,"Afina","Parfenon","temple"],
- [/rim imperiyasi|qadimgi rim/i,"Rim","Kolizey","arena"],
- [/vizantiya|constantinopol|konstantinopol/i,"Istanbul","Ayasofiya","dome"],
- [/samarqand/i,"Samarqand","Registon majmuasi","gate"],
- [/buxoro/i,"Buxoro","Ark qal’asi","fort"],
- [/xiva|xorazm/i,"Xiva","Ichan qal’a","fort"],
- [/toshkent/i,"Toshkent","Hazrati Imom majmuasi","dome"],
- [/hindiston/i,"Agra","Toj Mahal","dome"],
- [/xitoy/i,"Pekin","Osmon ibodatxonasi","temple"],
- [/yaponiya/i,"Kioto","Kinkakuji ibodatxonasi","pavilion"],
- [/fransiya/i,"Parij","Luvr saroyi","pavilion"],
- [/angliya|britaniya/i,"London","Vestminster saroyi","tower"],
- [/germaniya/i,"Berlin","Brandenburg darvozasi","temple"],
- [/rossiya/i,"Moskva","Kreml devorlari","fort"],
- [/eron/i,"Isfahon","Shoh masjidi","dome"],
- [/arab xalifaligi|islom dunyosi/i,"Bag‘dod","Donishmandlik uyi","pavilion"],
- [/amerika|aqsh/i,"Vashington","Kapitoliy","dome"]
-];
-const extraLandmarks={
- "Giza":[["Xafra piramidasi","pyramid"],["Menkaura piramidasi","pyramid"]],
- "Bobil":[["Bobil saroyi","fort"]],
- "Afina":[["Erexteyon","temple"]],
- "Rim":[["Panteon","dome"],["Avgust maqbarasi","arena"]],
- "Istanbul":[["Bo‘g‘iz saroyi","pavilion"]],
- "Samarqand":[["Go‘ri Amir maqbarasi","dome"],["Shohi Zinda majmuasi","gate"],["Ulug‘bek rasadxonasi","tower"]],
- "Buxoro":[["Minorayi Kalon","tower"],["Mag‘oki Attori masjidi","dome"],["Somoniylar maqbarasi","dome"]],
- "Xiva":[["Kalta Minor","tower"],["Toshhovli saroyi","pavilion"]],
- "Toshkent":[["Ko‘kaldosh madrasasi","gate"]],
- "Parij":[["Eyfel minorasi","tower"],["Panteon","dome"]],
- "London":[["London minorasi","fort"]],
- "Moskva":[["Avliyo Vasiliy sobori","dome"]],
- "Pekin":[["Taqiqlangan shahar","gate"]],
- "Agra":[["Agra qal’asi","fort"]]
-};
-let modelCache=null;
-function cityModel(i){
- if(!modelCache){
-  let used=new Set();
-  modelCache=track.entries.map((e,n)=>{
-   let match=landmarksCatalog.find(([re])=>re.test(e.title));
-   if(match){
-    let candidates=[[match[2],match[3]],...(extraLandmarks[match[1]]||[])];
-    let choice=candidates.find(([building])=>!used.has(match[1]+building));
-    if(choice){used.add(match[1]+choice[0]);return {city:match[1],building:choice[0],shape:choice[1],reference:true}}
-   }
-   return {city:"Tarix shahri "+(n+1),building:"“"+e.title+"” ko‘rgazma zali",shape:"pavilion",reference:false};
-  });
- }
- return modelCache[i];
+function cityModel(i){return historyCityFor(track,i)}
+let geoView="region";
+function geoMapMarkup(current,done){
+ let selected=cityModel(current),project=m=>[450+m.lon*2.5,225-m.lat*2.5];
+ let [x,y]=project(selected),w=geoView==="world"?900:190,h=w/2;
+ let left=Math.max(0,Math.min(900-w,x-w/2)),top=Math.max(0,Math.min(450-h,y-h/2));
+ let seen=new Set(),markers=[];
+ track.entries.forEach((e,i)=>{
+  let m=cityModel(i);if(seen.has(m.id))return;seen.add(m.id);
+  let [a,b]=project(m);if(a<left||a>left+w||b<top||b>top+h||m.id===selected.id)return;
+  markers.push('<circle cx="'+a+'" cy="'+b+'" r="'+w/360+'" fill="'+(i<done?'#ffe19a':'#8fb6bd')+'" stroke="#263d4a" stroke-width="'+w/900+'"><title>'+esc(m.city)+'</title></circle>');
+ });
+ return '<div class="geo-map"><div class="geo-tools"><b>'+esc(selected.city)+' · '+esc(selected.country)+'</b>'+
+  '<button data-map-view="region" aria-pressed="'+(geoView==="region")+'">Mintaqa</button>'+
+  '<button data-map-view="world" aria-pressed="'+(geoView==="world")+'">Dunyo</button></div>'+
+  '<svg role="img" aria-label="Haqiqiy geografik joylashuv xaritasi" viewBox="'+[left,top,w,h].join(" ")+'">'+
+  '<image href="world-map.svg" width="900" height="450"/>'+markers.join("")+
+  '<circle cx="'+x+'" cy="'+y+'" r="'+w/85+'" fill="#ffd276" opacity=".35"/>'+
+  '<circle cx="'+x+'" cy="'+y+'" r="'+w/155+'" fill="#ffcf64" stroke="#342b1e" stroke-width="'+w/450+'"><title>'+esc(selected.city)+'</title></circle>'+
+  '</svg><small>'+Math.abs(selected.lat).toFixed(2)+'° '+(selected.lat>=0?'sh.k.':'j.k.')+' · '+Math.abs(selected.lon).toFixed(2)+'° '+(selected.lon>=0?'sh.u.':'g.u.')+
+  ' · Sariq nuqta — joriy manzil</small></div>';
 }
 function modelArt(el,model){
  let c=el.getContext("2d");c.imageSmoothingEnabled=false;
@@ -62,6 +30,30 @@ function modelArt(el,model){
  r("#526e64",8,58,104,5);r("#977d58",15,55,90,5);r("#d0ae77",18,52,84,4);
  let wall="#c2a375",light="#ebcf96",dark="#79634e",blue="#478c9c";
  switch(model.shape){
+ case "silk":
+  r(wall,22,32,76,20);r(light,20,30,80,3);
+  for(let x of [24,83]){
+   r(wall,x,21,12,31);r(blue,x-1,19,14,4);
+   r(blue,x+2,15,8,5);r(light,x+5,12,2,4);
+  }
+  r(blue,48,23,24,29);r(light,47,22,26,3);
+  r(dark,54,34,12,18);r(light,52,32,16,3);break;
+ case "pagoda":
+  for(let j=0;j<4;j++){
+   let w=64-j*13,y=45-j*9;
+   r(wall,60-w/2,y,w,9);r("#a4573e",57-w/2,y-3,w+6,4);
+   r(dark,60-w/2,y-5,w,2);
+  }break;
+ case "modern":
+  r(wall,30,17,60,35);r(light,28,15,64,3);
+  for(let y=21;y<48;y+=7)for(let x=35;x<86;x+=9)r(blue,x,y,6,4);
+  break;
+ case "europe":
+  r(wall,24,29,72,23);r(dark,21,26,78,4);r("#80564a",29,20,62,7);
+  for(let x=30;x<92;x+=10){r(dark,x,33,5,8);r(light,x-1,32,7,2)}
+  r(dark,55,41,10,11);break;
+ case "cube":
+  r("#37343d",39,22,42,30);r("#d8b25f",39,27,42,4);break;
  case "pyramid":
   for(let j=0;j<38;j++){let a=Math.floor(j*.79);r(j%4===0?light:wall,25+Math.floor((38-j)*.79),15+j,70-2*Math.floor((38-j)*.79),1)}break;
  case "dome":

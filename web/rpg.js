@@ -14,7 +14,7 @@ const canvas=$("world"),ctx=canvas.getContext("2d");ctx.imageSmoothingEnabled=fa
 const W=480,H=240,G=185,station=300,worldWidth=900;
 function refresh(){
  let t=topics[current],s=npcProgress(),ready=current<save.done&&current<topics.length-1;
- $("score").textContent=save.score;$("chapter").textContent=t[0]+"-SINF · "+track.subject.toUpperCase()+" · "+planLabel(current);
+ $("score").textContent=save.score;$("chapter").textContent=t[0]+"-SINF · "+track.subject.toUpperCase()+" · "+planLabel(current)+" · "+cityModel(current).city;
  $("mission").textContent=t[1];$("level").textContent="Daraja "+(1+save.done);$("warpBtn").disabled=!ready;
  $("npcBtn").disabled=s>=3&&current<save.done;
  $("npcBtn").textContent=s>=3&&current===save.done?"Topshiriqlar":"Keyingi NPC";
@@ -108,7 +108,7 @@ function finish(){
  let hasNext=current<topics.length-1,m=cityModel(current);
  $("modalBody").innerHTML='<small>MISSIYA YAKUNLANDI</small><h2>'+esc(m.city)+' ochildi!</h2><canvas id="rewardModel" width="240" height="144"></canvas><p>'+esc(m.building)+' · Maket kolleksiyaga qo‘shildi.</p><p>Daraja '+(1+save.done)+' · +30 ball</p><div class="actions"><button id="next" class="gold">'+(hasNext?'Teleportga borish':'Kolleksiyani ochish')+'</button><button id="cancel">Yopish</button></div>';
  modelArt($("rewardModel"),m);
- if(hasNext&&window.historyWorld?.active){
+ if(hasNext&&window.historyWorld?.active&&cityModel(current).id===cityModel(current+1).id){
   let walk=document.createElement("button");walk.textContent="Keyingi hududga yurish";
   $("next").before(walk);walk.onclick=()=>{closeModal();window.historyWorld.walkNext()};
  }
@@ -128,8 +128,8 @@ function island(c,x,y,w,h,n){c.fillStyle="#514f4b";for(let j=0;j<h;j++){let a=Ma
 function art(el,idx,map=false){let c=el.getContext("2d");c.imageSmoothingEnabled=false;let w=el.width,h=el.height;let pic=scenePics[sceneForTopic(idx)];if(!map&&pic.complete&&pic.naturalWidth){c.drawImage(pic,0,0,w,h);return}c.fillStyle="#315f72";c.fillRect(0,0,w,h);for(let i=0;i<75;i++){c.fillStyle=i%2?"#447b86":"#558991";c.fillRect(Math.round(seed(i+idx)*w),Math.round(seed(i+88)*h),5,1)}if(map){for(let j=0;j<7;j++){island(c,8+j*(w-22)/7,30+(j%2)*20,(w-30)/7*.9,13,j)}}else island(c,12,h*.56,w-24,h*.34,idx)}
 function panel(name){document.querySelectorAll("[data-panel]").forEach(b=>b.classList.toggle("active",b.dataset.panel===name));let p=$("panel");
 if(name==="map"){
- p.innerHTML='<h2>'+track.grade+'-sinf · '+esc(track.subject)+'</h2><p class="hint">Yillik ish rejasi tartibi · '+save.done+' / '+topics.length+' mavzu</p><canvas id="mapArt" width="420" height="75"></canvas><div class="cards">'+track.entries.map((e,i)=>'<article class="card '+(i>save.done?'locked':'')+'"><small>'+esc(planLabel(i))+'</small><h3>'+esc(e.title)+'</h3><p>'+(i<save.done?'✓ Yakunlangan':i===save.done?'Joriy mavzu':'🔒 Qulflangan')+'</p><button data-go="'+i+'" '+(i>save.done?'disabled':'')+'>Tanlash</button></article>').join("")+'</div>';
- art($("mapArt"),0,true);
+ p.innerHTML='<h2>'+track.grade+'-sinf · '+esc(track.subject)+'</h2><p class="hint">Yillik ish rejasi tartibi · '+save.done+' / '+topics.length+' mavzu</p>'+geoMapMarkup(current,save.done)+'<div class="cards">'+track.entries.map((e,i)=>'<article class="card '+(i>save.done?'locked':'')+'"><small>'+esc(planLabel(i))+'</small><h3>'+esc(e.title)+'</h3><p>📍 '+esc(cityModel(i).city)+' · '+esc(cityModel(i).country)+'</p><p>'+(i<save.done?'✓ Yakunlangan':i===save.done?'Joriy mavzu':'🔒 Qulflangan')+'</p><button data-go="'+i+'" '+(i>save.done?'disabled':'')+'>Tanlash</button></article>').join("")+'</div>';
+ p.querySelectorAll("[data-map-view]").forEach(b=>b.onclick=()=>{geoView=b.dataset.mapView;panel("map")});
 }
 if(name==="cities"){
  p.innerHTML='<h2>Binolar maketlari kolleksiyasi</h2><p class="hint">'+save.done+' / '+topics.length+' maket yig‘ildi</p><div class="cards">'+topics.map((t,i)=>{
@@ -180,7 +180,8 @@ if(window.Telegram?.WebApp){window.Telegram.WebApp.ready();window.Telegram.WebAp
 window.historyWorldBridge={
  state:()=>({current,done:save.done,progress:npcProgress(),modal:modalOpen,warping,
   portalReady:current<save.done&&current<topics.length-1,
-  title:track.entries[current].title,subject:track.subject,photo:save.photo,track:track.id}),
+  title:track.entries[current].title,subject:track.subject,photo:save.photo,track:track.id,
+  city:cityModel(current),canWalkNext:current<track.entries.length-1&&cityModel(current).id===cityModel(current+1).id}),
  visit:i=>visitNpc(i),quiz:()=>startQuiz(),hint:s=>fightHint(s),
  inspect:(name,note)=>{
   if(modalOpen||warping)return;
@@ -189,6 +190,7 @@ window.historyWorldBridge={
  },
  walkNext:()=>{
   if(modalOpen||warping||current>=save.done||current>=topics.length-1)return;
+  if(cityModel(current).id!==cityModel(current+1).id)return;
   current++;refresh();panel("map");
  },
  travel:()=>{if(!modalOpen&&current<save.done)travelTo(current+1)},

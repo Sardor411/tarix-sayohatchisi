@@ -1,5 +1,5 @@
 import * as T from "./vendor/three.module.min.js";
-import {makeSceneKit,districts,worldBounds,roads,landmarks} from "./world3d-scene.js?v=5";
+import {makeSceneKit,districts,worldBounds,roads,landmarks} from "./world3d-scene.js?v=6";
 
 const canvas=document.getElementById("world3d"),sceneEl=canvas.closest(".scene");
 const mode=document.getElementById("worldMode"),hint=document.getElementById("worldModeHint");
@@ -29,7 +29,7 @@ function placeDistrict(){
  portal.root.position.set(portalPos[0],kit.ground(...portalPos),portalPos[1]);
 }
 function walkToNext(){
- let s=bridge.state();if(!active||s.modal||s.warping||!s.portalReady)return;
+ let s=bridge.state();if(!active||s.modal||s.warping||!s.portalReady||!s.canWalkNext)return;
  let [cx,cz]=districts[district],next=(district+1)%4,[nx,nz]=districts[next];
  // Follow the connected roads to the next district's entrance.
  route=[[cx,cz],...roads[district].slice(1),[nx,nz+21]];
@@ -134,7 +134,11 @@ function interact() {
  if(!active)return;
  let s=bridge.state();if(s.modal||s.warping)return;
  if(s.portalReady&&Math.hypot(hx-portalPos[0],hz-portalPos[1])<3){approachPortal();return}
- let sight=landmarks.find(l=>Math.hypot(hx-l.x,hz-l.z)<5.2);
+ let [cx,cz]=districts[district];
+ if(s.city&&Math.hypot(hx-cx,hz-(cz-32))<4){
+  bridge.inspect(s.city.building,s.city.city+" · "+s.city.country+". Tarixiy inshootning uslubiy 3D maketi.");return
+ }
+ let sight=!s.city&&landmarks.find(l=>Math.hypot(hx-l.x,hz-l.z)<5.2);
  if(sight){bridge.inspect(sight.name,sight.note);return}
  let near=positions.map(([x,z],i)=>[i,Math.hypot(hx-x,hz-z)]).sort((a,b)=>a[1]-b[1])[0];
  if(near[1]<3.3&&(near[0]<=s.progress||s.current<s.done)){target=null;bridge.visit(near[0]);return}
@@ -151,6 +155,11 @@ for(let i=0;i<3;i++){
 }
 let portalLabel=document.createElement("button");portalLabel.textContent="✦ Teleport";
 portalLabel.onclick=approachPortal;labels.appendChild(portalLabel);
+let cityLabel=document.createElement("button");cityLabel.type="button";labels.appendChild(cityLabel);
+cityLabel.onclick=()=>{
+ let s=bridge.state();if(s.modal||!s.city)return;
+ let [cx,cz]=districts[district];route=[];setDestination({x:cx,z:cz-31,kind:"city"});
+};
 const landmarkLabels=landmarks.map(l=>{
  let b=document.createElement("button");b.textContent="◇ "+l.name;
  b.onclick=()=>{if(bridge.state().modal)return;route=[];setDestination({x:l.x,z:l.z+4.5,kind:"landmark",landmark:l})};
@@ -166,7 +175,7 @@ function project(el,x,y,z,enabled) {
 function update(dt,t) {
  const s=bridge.state();
  if(loadedKey!==s.track+":"+s.current){
-  if(!loadedKey.startsWith(s.track+":"))rebuild(s);
+  if(s.city||!loadedKey.startsWith(s.track+":"))rebuild(s);
   else {
    let [cx,cz]=locateDistrict(s.current);placeDistrict();
    if(Math.hypot(hx-cx,hz-cz-21)>5){hx=cx;hz=cz+21;camera.position.set(hx,4,hz+8);look.set(hx,1.25,hz)}
@@ -177,10 +186,10 @@ function update(dt,t) {
   scene.remove(hero.root);hero=kit.character(3,s.photo);scene.add(hero.root);photo=s.photo||"";
  }
  let moving=false,dx=0,dz=0;
- walkButton.hidden=!s.portalReady||s.modal||s.warping;
+ walkButton.hidden=!s.portalReady||!s.canWalkNext||s.modal||s.warping;
  if(s.modal||s.warping){held.clear();target=null;route=[]}
  else {
-  if(s.portalReady){
+  if(s.portalReady&&s.canWalkNext){
    let [nx,nz]=districts[(district+1)%4];
    if(Math.hypot(hx-nx,hz-(nz+21))<2.2){route=[];target=null;bridge.walkNext();return}
   }
@@ -203,6 +212,7 @@ function update(dt,t) {
     let done=target;target=null;dx=dz=0;
     if(done.kind==="npc")bridge.visit(done.index);
     else if(done.kind==="landmark")bridge.inspect(done.landmark.name,done.landmark.note);
+    else if(done.kind==="city")bridge.inspect(s.city.building,s.city.city+" · "+s.city.country+". Tarixiy inshootning uslubiy 3D maketi.");
     else bridge.travel();
    }
   }
@@ -226,7 +236,7 @@ function update(dt,t) {
  if(frames%8===0){
   let nearest=0,dist=Infinity;
   districts.forEach(([x,z],i)=>{let d=Math.hypot(x-hx,z-hz);if(d<dist){dist=d;nearest=i}});
-  locationTag.textContent=dist<32?districtNames[nearest]:"Hududlar oralig‘i";
+  locationTag.textContent=s.city?s.city.city+" · "+(dist<32?districtNames[nearest]:"Hududlar oralig‘i"):(dist<32?districtNames[nearest]:"Hududlar oralig‘i");
  }
  let delta=Math.atan2(Math.sin(heading-hero.root.rotation.y),Math.cos(heading-hero.root.rotation.y));
  hero.root.rotation.y+=delta*Math.min(1,dt*13);hero.animate(t,moving);
@@ -246,7 +256,9 @@ function update(dt,t) {
   project(b,x,kit.ground(x,z)+2.65,z,Math.hypot(hx-x,hz-z)<31);
  });
  project(portalLabel,portalPos[0],kit.ground(...portalPos)+3.35,portalPos[1],s.portalReady);
- landmarks.forEach((l,i)=>project(landmarkLabels[i],l.x,kit.ground(l.x,l.z)+4,l.z,Math.hypot(hx-l.x,hz-l.z)<27));
+ let [cx,cz]=districts[district];cityLabel.textContent=s.city?"◇ "+s.city.building:"";
+ project(cityLabel,cx,kit.ground(cx,cz-36)+8,cz-36,!!s.city&&Math.hypot(hx-cx,hz-(cz-36))<40);
+ landmarks.forEach((l,i)=>project(landmarkLabels[i],l.x,kit.ground(l.x,l.z)+4,l.z,!s.city&&Math.hypot(hx-l.x,hz-l.z)<27));
  if(++frames%4===0)renderer.shadowMap.needsUpdate=true;
  if(frames%8===0)drawCompass();
  renderer.render(scene,camera);
