@@ -71,7 +71,7 @@ function completeReading(i){
  if(i===2){
   $("modalBody").innerHTML='<small>DARS TUGADI</small><h2>Mavzu tushuntirildi</h2><p>Endi uchta topshiriq orqali bilimlaringizni tekshiring.</p>'+lessonRecap(track.entries[current],true)+'<small id="voiceStatus" aria-live="polite"></small><button id="startQuiz" class="gold">Topshiriqlarni boshlash</button><button id="cancel">Yopish</button>';
   bindRecapVoice();
-  $("startQuiz").onclick=()=>{question(quizProgress())};
+  $("startQuiz").onclick=()=>{if(window.historyWorld?.active){closeModal();window.historyWorld.approachGuardian()}else{closeModal();approachGuardian2d()}};
   $("cancel").onclick=closeModal;return;
  }
  closeModal();goToNpc();
@@ -90,7 +90,7 @@ function completeStudy(i){
 }
 function goToNpc(){
  if(modalOpen||warping)return;
- if(npcProgress()>=3){if(current<save.done)requestWarp();else startQuiz();return}
+ if(npcProgress()>=3){if(current<save.done)requestWarp();else if(window.historyWorld?.active)window.historyWorld.approachGuardian();else approachGuardian2d();return}
  if(window.historyWorld?.active){window.historyWorld.approachNpc(npcProgress());return}
  walkTarget=npcPositions[npcProgress()];autoWalk=true;
 }

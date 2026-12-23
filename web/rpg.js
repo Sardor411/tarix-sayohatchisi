@@ -20,7 +20,7 @@ function refresh(){
  $("npcBtn").textContent=s>=3&&current===save.done?"Topshiriqlar":"Keyingi NPC";
  $("taskHint").textContent=ready?"Missiya yakunlandi. Teleport orqali keyingi shaharga o‘ting.":
  current<save.done?"Shahar yakunlangan.":
- s>=3?"Tushuntirish yakunlandi. Topshiriqlarni boshlang.":"Tushuntirish "+(s+1)+"/3 · "+npcRoles[s]+" bilan suhbatlashing.";
+ s>=3?"Raqibga yaqinlashing va tarixiy savolga javob bering.":"Tushuntirish "+(s+1)+"/3 · "+npcRoles[s]+" bilan suhbatlashing.";
 }
 function rect(c,a,b,w,h){ctx.fillStyle=c;ctx.fillRect(Math.round(a),Math.round(b),Math.round(w),Math.round(h))}
 function seed(n){let a=Math.sin(n*127.1+311.7)*43758.5453;return a-Math.floor(a)}
@@ -35,7 +35,7 @@ function draw(){
   let d=(keys.right?1:0)-(keys.left?1:0);
   if(d)autoWalk=false;
   if(!d&&autoWalk){
-   if(Math.abs(x-walkTarget)<24){autoWalk=false;if(walkTarget===portalX)travelTo(current+1);else visitNpc(npcPositions.indexOf(walkTarget))}
+   if(Math.abs(x-walkTarget)<24){autoWalk=false;if(walkTarget===portalX)travelTo(current+1);else if(walkTarget===rivalMarkerX(quizProgress()))startQuiz();else visitNpc(npcPositions.indexOf(walkTarget))}
    else d=x<walkTarget?1:-1;
   }
   if(d){face=d;x=Math.max(12,Math.min(worldWidth-12,x+d*1.8))}
@@ -43,7 +43,7 @@ function draw(){
  }
  cam=Math.max(0,Math.min(worldWidth-W,x-W*.38));
  ctx.imageSmoothingEnabled=false;paintScene();paintLedges();
- paintNpcs();paintPortal(portalX-cam,current<save.done&&current<topics.length-1);
+  paintNpcs();paintGuardians2d();paintPortal(portalX-cam,current<save.done&&current<topics.length-1);
  paintExplorer(x-cam,G-4-y,face,!!(keys.left||keys.right||autoWalk));
  requestAnimationFrame(draw)
 }
@@ -62,7 +62,7 @@ function interact(){
  let nearby=npcPositions.findIndex(p=>Math.abs(x-p)<34);
  if(nearby>=0){visitNpc(nearby);return}
  if(npcProgress()<3){goToNpc();return}
- if(current===save.done){startQuiz();return}
+ if(current===save.done){if(Math.abs(x-rivalMarkerX(quizProgress()))<34)startQuiz();else approachGuardian2d();return}
  fightHint("Keyingi shaharga teleport orqali o‘ting.");
 }
 $("interact").addEventListener("click",interact);
@@ -181,7 +181,7 @@ window.historyWorldBridge={
  state:()=>({current,done:save.done,progress:npcProgress(),modal:modalOpen,warping,
   portalReady:current<save.done&&current<topics.length-1,
   title:track.entries[current].title,subject:track.subject,photo:save.photo,track:track.id,
-  city:cityModel(current),canWalkNext:current<track.entries.length-1&&cityModel(current).id===cityModel(current+1).id}),
+  city:cityModel(current),study:quizProgress(),canWalkNext:current<track.entries.length-1&&cityModel(current).id===cityModel(current+1).id}),
  visit:i=>visitNpc(i),quiz:()=>startQuiz(),hint:s=>fightHint(s),
  inspect:(name,note)=>{
   if(modalOpen||warping)return;
@@ -215,3 +215,19 @@ function setupTracks(){
  $("subjectSelect").onchange=()=>selectTrack($("subjectSelect").value);
 }
 setupTracks();
+
+function rivalMarkerX(i){return [535,610,685][i]??-999}
+function approachGuardian2d(){if(quizProgress()<3){walkTarget=rivalMarkerX(quizProgress());autoWalk=true}}
+function paintGuardians2d(){
+ if(current<save.done)return;
+ for(let i=quizProgress();i<3;i++){
+  let px=rivalMarkerX(i)-cam;if(px<-24||px>W+24)continue;
+  let py=G-16+Math.sin(frame*.05+i)*3;
+  ctx.save();ctx.translate(px,py);ctx.fillStyle=["#65cde0","#bd97eb","#efb96b"][i];
+  ctx.beginPath();ctx.moveTo(0,-24);ctx.lineTo(15,-8);ctx.lineTo(0,5);ctx.lineTo(-15,-8);ctx.closePath();ctx.fill();
+  ctx.strokeStyle="#42546b";ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle="#f5e4b5";ctx.fillRect(-7,-12,14,5);ctx.fillStyle="#314158";ctx.fillRect(-2,-13,4,7);
+  for(let j=0;j<4;j++){let a=frame*.025+j*Math.PI/2;ctx.fillStyle="#dfbd78";ctx.fillRect(Math.cos(a)*19-2,-8+Math.sin(a)*8,4,4)}
+  ctx.restore();
+ }
+}
