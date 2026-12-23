@@ -86,7 +86,7 @@ function completeStudy(i){
  if(i===2){finish();return}
  persist();
  $("modalBody").innerHTML='<small>TOPSHIRIQ BAJARILDI</small><h2>Keyingi topshiriq</h2><p>'+(i+1)+' / 3 topshiriq yakunlandi.</p><button id="studyDone" class="gold">Davom etish</button>';
- $("studyDone").onclick=()=>question(i+1);
+ $("studyDone").textContent="Keyingi raqibga borish";$("studyDone").onclick=()=>{closeModal();if(window.historyWorld?.active)window.historyWorld.approachGuardian();else approachGuardian2d()};
 }
 function goToNpc(){
  if(modalOpen||warping)return;
